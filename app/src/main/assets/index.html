@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Qur'an &amp; Tasbeeh</title>
+<style>
+:root{
+  --bg:#070d0a;--card:#0e1914;--card2:#13221b;--border:rgba(109,255,194,.18);
+  --text:#e8fff4;--muted:#93b0a3;--accent:#6dffc2;--gold:#e8d19a;--ok:#54f5a8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#11261d,var(--bg) 65%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding:14px}
+.wrap{max-width:720px;margin:0 auto}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:var(--card);margin-bottom:12px}
+.hdr h1{margin:0;font-size:1.15rem;letter-spacing:.04em}
+.hdr small{color:var(--muted);display:block;font-size:.75rem}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tab{padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-weight:700;cursor:pointer;text-align:center}
+.tab.active{background:#153025;color:var(--accent);border-color:var(--accent)}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:.98rem;color:var(--gold);letter-spacing:.04em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+input,select,button{font:inherit;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);padding:9px 11px}
+button{cursor:pointer;font-weight:700}
+button.pri{background:rgba(109,255,194,.16);border-color:var(--accent);color:var(--accent)}
+button.gold{background:rgba(232,209,154,.15);border-color:var(--gold);color:var(--gold)}
+button.sm{padding:6px 10px;font-size:.82rem}
+.bar-wrap{height:10px;background:#08120d;border-radius:999px;overflow:hidden;border:1px solid var(--border);margin:8px 0}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .25s}
+.subtabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.subtab{padding:7px 12px;border-radius:10px;font-size:.85rem}
+.subtab.active{border-color:var(--accent);color:var(--accent);background:#153025}
+.item{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:11px;margin-bottom:8px}
+.item.done{border-color:var(--ok)}
+.ar{font-size:1.05rem;color:var(--gold);margin:4px 0}
+.meta{font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hist{font-size:.82rem;color:var(--muted);max-height:170px;overflow-y:auto}
+.hist div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.status{font-size:.78rem;color:var(--accent);min-height:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1>QUR'AN &amp; TASBEEH</h1>
+      <small id="day-label"></small>
+    </div>
+    <div style="text-align:right">
+      <div id="ap-badge" style="font-weight:800;color:var(--gold)">AP: 0</div>
+      <div class="status" id="status-msg"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-quran" onclick="switchMainTab('quran')">📖 Qur'an Tracker</div>
+    <div class="tab" id="tab-tasbeeh" onclick="switchMainTab('tasbeeh')">📿 Tasbeeh</div>
+  </div>
+
+  <div class="panel active" id="panel-quran">
+    <div class="card">
+      <h2>CURRENT POSITION &amp; KHATMAH PROGRESS</h2>
+      <div class="grid2">
+        <div>
+          <label style="font-size:.78rem;color:var(--muted)">Surah</label><br>
+          <select id="q-surah" style="width:100%" onchange="onQuranSelectChange()"></select>
+        </div>
+        <div>
+          <label style="font-size:.78rem;color:var(--muted)">Ayah</label><br>
+          <input id="q-ayah" type="number" min="1" style="width:100%" onchange="setQuranPosFromInputs()">
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="pri sm" onclick="stepQuran(1)">+1 Ayah</button>
+        <button class="pri sm" onclick="stepQuran(5)">+5 Ayahs</button>
+        <button class="sm" onclick="stepQuran(-1)">-1 Ayah</button>
+        <button class="gold sm" onclick="logQuranSession()">✓ Log Reading Session</button>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" id="q-bar" style="width:0%"></div></div>
+      <div class="meta" id="q-stats"></div>
+    </div>
+
+    <div class="card">
+      <h2>READING HISTORY</h2>
+      <div class="hist" id="q-history"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-tasbeeh">
+    <div class="card">
+      <div class="subtabs">
+        <button class="subtab active" id="sub-morning" onclick="setMode('morning')">🌅 Morning</button>
+        <button class="subtab" id="sub-evening" onclick="setMode('evening')">🌇 Evening</button>
+        <button class="subtab" id="sub-general" onclick="setMode('general')">🎯 General Tasbeeh</button>
+      </div>
+      <div id="tasbeeh-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const SURAHS = [
+  ["Al-Fatihah",7],["Al-Baqarah",286],["Aal-e-Imran",200],["An-Nisa",176],["Al-Maidah",120],
+  ["Al-Anam",165],["Al-Araf",206],["Al-Anfal",75],["At-Tawbah",129],["Yunus",109],
+  ["Hud",123],["Yusuf",111],["Ar-Rad",43],["Ibrahim",52],["Al-Hijr",99],
+  ["An-Nahl",128],["Al-Isra",111],["Al-Kahf",110],["Maryam",98],["Ta-Ha",135],
+  ["Al-Anbiya",112],["Al-Hajj",78],["Al-Muminun",118],["An-Nur",64],["Al-Furqan",77],
+  ["Ash-Shuara",227],["An-Naml",93],["Al-Qasas",88],["Al-Ankabut",69],["Ar-Rum",60],
+  ["Luqman",34],["As-Sajdah",30],["Al-Ahzab",73],["Saba",54],["Fatir",45],
+  ["Ya-Sin",83],["As-Saffat",182],["Sad",88],["Az-Zumar",75],["Ghafir",85],
+  ["Fussilat",54],["Ash-Shura",53],["Az-Zukhruf",89],["Ad-Dukhan",59],["Al-Jathiyah",37],
+  ["Al-Ahqaf",35],["Muhammad",38],["Al-Fath",29],["Al-Hujurat",18],["Qaf",45],
+  ["Adh-Dhariyat",60],["At-Tur",49],["An-Najm",62],["Al-Qamar",55],["Ar-Rahman",78],
+  ["Al-Waqiah",96],["Al-Hadid",29],["Al-Mujadila",22],["Al-Hashr",24],["Al-Mumtahanah",13],
+  ["As-Saff",14],["Al-Jumuah",11],["Al-Munafiqun",11],["At-Taghabun",18],["At-Talaq",12],
+  ["At-Tahrim",12],["Al-Mulk",30],["Al-Qalam",52],["Al-Haqqah",52],["Al-Maarij",44],
+  ["Nuh",28],["Al-Jinn",28],["Al-Muzzammil",20],["Al-Muddaththir",56],["Al-Qiyamah",40],
+  ["Al-Insan",31],["Al-Mursalat",50],["An-Naba",40],["An-Naziat",46],["Abasa",42],
+  ["At-Takwir",29],["Al-Infitar",19],["Al-Mutaffifin",36],["Al-Inshiqaq",25],["Al-Buruj",22],
+  ["At-Tariq",17],["Al-Ala",19],["Al-Ghashiyah",26],["Al-Fajr",30],["Al-Balad",20],
+  ["Ash-Shams",15],["Al-Lail",21],["Ad-Duha",11],["Ash-Sharh",8],["At-Tin",8],
+  ["Al-Alaq",19],["Al-Qadr",5],["Al-Bayyinah",8],["Az-Zalzalah",8],["Al-Adiyat",11],
+  ["Al-Qariah",11],["At-Takathur",8],["Al-Asr",3],["Al-Humazah",9],["Al-Fil",5],
+  ["Quraysh",4],["Al-Maun",7],["Al-Kawthar",3],["Al-Kafirun",6],["An-Nasr",3],
+  ["Al-Masad",5],["Al-Ikhlas",4],["Al-Falaq",5],["An-Nas",6]
+];
+const QURAN_TOTAL = 6236;
+const TASBEEH_ITEMS = [
+
+
+
+
+
+
+  {
+    id: 'ikhlas_3',
+    period: 'both',
+    title: 'Surah Al-Ikhlas',
+    target: 3,
+    arabic: 'قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ',
+    urdu: 'کہہ دیجیے کہ وہ اللہ ایک (ذات) ہے۔ اللہ بے نیاز ہے۔ نہ اس نے کسی کو جنا اور نہ وہ جنا گیا۔ اور اس کے برابر کا کوئی نہیں۔'
+  },
+  {
+    id: 'falaq_3',
+    period: 'both',
+    title: 'Surah Al-Falaq',
+    target: 3,
+    arabic: 'قُلْ أَعُوذُ بِرَبِِِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ',
+    urdu: 'کہو، میں پناہ مانگتا ہوں صبح کے رب کی ۝ ہر اُس چیز کے شر سے جو اُس نے پیدا کی ہے ۝ اور رات کی تاریکی کے شر سے جب کہ وہ چھا جائے ۝ اور گرہوں میں پھونکنے والوں کے شر سے ۝ اور حاسد کے شر سے جب کہ وہ حسد کرے'
+  },
+  {
+    id: 'naas_3',
+    period: 'both',
+    title: 'Surah An-Naas',
+    target: 3,
+    arabic: 'قُلْ أَعُوذُ بِرَبِِِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ',
+    urdu: 'کہو، میں پناہ مانگتا ہوں انسانوں کے رب ۝ انسانوں کے بادشاہ ۝ انسانوں کے حقیقی معبود کی ۝ اُس وسوسہ ڈالنے والے کے شر سے جو بار بار پلٹ کر آتا ہے ۝ جو لوگوں کے دلوں میں وسوسے ڈالتا ہے ۝ خواہ وہ جنوں میں سے ہو یا انسانوں میں سے'
+  },
+  {
+    id: 'hasbi_allah_7',
+    period: 'both',
+    title: 'Hasbi Allahu La Ilaha Illa Huwa',
+    target: 7,
+    arabic: 'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+    urdu: 'اللہ تعالیٰ ہی مجھے کافی ہے، اس کے علاوہ کوئی عبادت کے لائق نہیں ہے، اُسی پر میں نے بھروسہ کیا اور وہ عظیم عرش کا مالک ہے۔'
+  },
+  {
+    id: 'bismillah_yadhurru_3',
+    period: 'both',
+    title: 'Bismillahillazi La Yadhurru',
+    target: 3,
+    arabic: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
+    urdu: 'اللہ کے نام کے ساتھ میں نے صبح کی (شام کی) جس کے نام کی برکت سے کوئی چیز نقصان نہیں پہنچاتی زمین میں اور نہ آسمان میں اور وہی خوب سننے والا بڑا جاننے والا ہے۔'
+  },
+  {
+    id: 'kalimat_tammat_3',
+    period: 'both',
+    title: 'A’udhu bi Kalimatillahit-Tammati',
+    target: 3,
+    arabic: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',
+    urdu: 'میں پناہ لیتا ہوں اللہ کے پورے کلمات کی ہر اس مخلوق کے شر سے جس کو اس نے پیدا کیا۔'
+  },
+  {
+    id: 'tawakkaltu_alam_1',
+    period: 'both',
+    title: 'Allahumma Anta Rabbi (Tawakkul)',
+    target: 1,
+    arabic: 'اَللّٰهُمَّ اَنْتَ رَبِّيْ لَآ اِلٰهَ اِلَّا اَنْتَ عَلَيْكَ تَوَكَّلْتُ وَاَنْتَ رَبُّ الْعَرْشِ الْعَظِيْمِ مَا شَآءَ اللّٰهُ كَانَ وَمَا لَمْ يَشَاْ لَمْ يَكُنْ وَلَا حَوْلَ وَلَا قُوَّةَ اِلَّا بِاللّٰهِ الْعَلِيِّ الْعَظِيْمِ اَعْلَمُ اَنَّ اللّٰهَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ وَاَنَّ اللّٰهَ قَدْ اَحَاطَ بِكُلِّ شَيْءٍ عِلْمًا اَللّٰهُمَّ اِنِّيْ اَعُوْذُ بِكَ مِنْ شَرِّ نَفْسِيْ وَمِنْ شَرِّ كُلِّ دَآبَّةٍ اَنْتَ اٰخِذٌ بِنَاصِيَتِهَا اِنَّ رَبِّيْ عَلٰى صِرَاطٍ مُّسْتَقِيْمٍ',
+    urdu: 'اے اللہ آپ ہی میرے پالنے والے ہیں، آپ کے سوا کوئی عبادت کے لائق نہیں ہے، آپ ہی پر میں نے بھروسہ کیا اور آپ ہی عظیم عرش کے مالک ہیں، جو کچھ اللہ نے چاہا وہ ہوا اور جو اللہ نے نہیں چاہا وہ نہیں ہوا اور گناہوں سے بچنے اور نیک کاموں کے کرنے کی طاقت اللہ کی مدد ہی سے ملتی ہے جو بلندی والا عظمت والا ہے۔ اور یہ کہ اللہ تعالیٰ کا علم ہر چیز کو محیط ہے۔ اے اللہ! میں آپ کی پناہ مانگتا ہوں میرے نفس کی برائی سے اور ہر اس جانور کی برائی سے جس کی پیشانی آپ کے قبضے میں ہے، بے شک میرا رب سیدھے راستے پر ہے۔'
+  },
+  {
+    id: 'radhitu_billahi_1',
+    period: 'both',
+    title: 'Radhitu Billahi Rabban',
+    target: 1,
+    arabic: 'رَضِيْتُ بِاللّٰهِ رَبًّا وَّبِالْاِسْلَامِ دِيْنًا وَّبِمُحَمَّدٍ صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا',
+    urdu: 'میں اللہ کے رب ہونے اور اسلام کے دین ہونے اور محمد ﷺ کے نبی ہونے پر راضی ہوں۔'
+  },
+  {
+    id: 'ayatul_kursi_1',
+    period: 'both',
+    title: 'Ayat-ul-Kursi',
+    target: 1,
+    arabic: 'اَللّٰهُ لَآ اِلٰهَ اِلَّا هُوَ ۚ اَلْحَيُّ الْقَيُّوْمُ ۚ لَا تَاْخُذُهٗ سِنَةٌ وَّلَا نَوْمٌ ؕ لَهٗ مَا فِي السَّمٰوٰتِ وَمَا فِي الْاَرْضِ ؕ مَنْ ذَا الَّذِيْ يَشْفَعُ عِنْدَهٗٓ اِلَّا بِاِذْنِهٖ ؕ يَعْلَمُ مَا بَيْنَ اَيْدِيْهِمْ وَمَا خَلْفَهُمْ ۚ وَلَا يُحِيْطُوْنَ بِشَيْءٍ مِّنْ عِلْمِهٖٓ اِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمٰوٰتِ وَالْاَرْضَ ۚ وَلَا يَئُوْدُهٗ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيْمُ',
+    urdu: 'اللہ وہ ذات ہے کہ اس کے سوا کوئی معبود نہیں، ہمیشہ زندہ رہنے والا ہے، تمام مخلوق کا سنبھالنے والا ہے، نہ اس کو اونگھ دبا سکتی ہے اور نہ نیند، اسی کے مملوک ہیں سب جو کچھ بھی آسمانوں میں ہیں اور جو کچھ زمین میں ہیں، ایسا کون شخص ہے جو اس کے پاس سفارش کر سکے بدون اس کی اجازت کے، وہ جانتا ہے ان کے تمام حاضر اور غائب حالات کو اور وہ موجودات اس کے معلومات سے کسی چیز کو اپنے علم کے احاطہ میں نہیں لا سکتے، مگر جس قدر وہی چاہے، اس کی کرسی نے سب آسمان اور زمین کو اپنے اندر لے رکھا ہے اور اللہ تعالیٰ کو ان دونوں کی حفاظت کچھ مشکل نہیں گزرتی، اور وہ ہی عالیشان اور عظیم الشان ہے۔'
+  },
+  {
+    id: 'surah_ghafir_1_3',
+    period: 'both',
+    title: 'Surah Al-Mu’min (1–3)',
+    target: 1,
+    arabic: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ ۝ حٰمٓ ۚ ۞ تَنْزِيْلُ الْكِتٰبِ مِنَ اللّٰهِ الْعَزِيْزِ الْعَلِيْمِ ۙ ۞ غَافِرِ الذَّنْۢبِ وَقَابِلِ التَّوْبِ شَدِيْدِ الْعِقَابِ ۙ ذِي الطَّوْلِ ؕ لَآ اِلٰهَ اِلَّا هُوَ ؕ اِلَيْهِ الْمَصِيْرُ ۞',
+    urdu: 'یہ کتاب اتاری گئی ہے اللہ کی طرف سے جو زبردست ہے ہر چیز کا جاننے والا ہے، گناہ بخشنے والا ہے اور توبہ قبول کرنے والا ہے، سخت سزا دینے والا ہے، قدرت والا ہے اس کے سوا کوئی عبادت کے لائق نہیں، اسی کے پاس سب کو جانا ہے۔'
+  },
+  {
+    id: 'audhu_billahis_sami_3',
+    period: 'both',
+    title: 'A’udhu Billahis-Sami’il-‘Alim',
+    target: 3,
+    arabic: 'اَعُوْذُ بِاللّٰهِ السَّمِيْعِ الْعَلِيْمِ مِنَ الشَّيْطٰنِ الرَّجِيْمِ',
+    urdu: 'میں اللہ کی پناہ مانگتا ہوں جو خوب سننے والا ہے، بڑا جاننے والا ہے مردود شیطان سے۔'
+  },
+  {
+    id: 'surah_hashr_22_24',
+    period: 'both',
+    title: 'Surah Al-Hashr (22–24)',
+    target: 1,
+    arabic: 'هُوَ اللّٰهُ الَّذِيْ لَآ اِلٰهَ اِلَّا هُوَ ۚ عٰلِمُ الْغَيْبِ وَالشَّهَادَةِ ۚ هُوَ الرَّحْمٰنُ الرَّحِيْمُ ۞ هُوَ اللّٰهُ الَّذِيْ لَآ اِلٰهَ اِلَّا هُوَ ۚ اَلْمَلِكُ الْقُدُّوْسُ السَّلٰمُ الْمُؤْمِنُ الْمُهَيْمِنُ الْعَزِيْزُ الْجَبَّارُ الْمُتَكَبِّرُ ؕ سُبْحٰنَ اللّٰهِ عَمَّا يُشْرِكُوْنَ ۞ هُوَ اللّٰهُ الْخَالِقُ الْبَارِئُ الْمُصَوِّرُ لَهُ الْاَسْمَآءُ الْحُسْنٰى ؕ يُسَبِّحُ لَهٗ مَا فِي السَّمٰوٰتِ وَالْاَرْضِ ۚ وَهُوَ الْعَزِيْزُ الْحَكِيْمُ ۞',
+    urdu: 'وہ ایسا ہے کہ اس کے سوا کوئی اور معبود نہیں، وہ جاننے والا ہے پوشیدہ چیزوں کا اور ظاہری چیزوں کا، وہی بڑا مہربان نہایت رحم والا ہے، وہ ایسا اللہ ہے کہ اس کے سوا کوئی اور معبود نہیں، وہ بادشاہ ہے پاک ہے، سالم ہے، امن دینے والا ہے نگہبانی کرنے والا ہے، زبردست ہے، خرابی کا درست کر دینے والا ہے، بڑی عظمت والا ہے، اللہ تعالیٰ لوگوں کے شرک سے پاک ہے، وہ معبود برحق ہے، پیدا کرنے والا ہے، ٹھیک ٹھیک بنانے والا ہے، صورت بنانے والا ہے، اسی کے اچھے اچھے نام ہیں، سب چیزیں اس کی پاکی بیان کرتی ہیں جو آسمانوں اور زمینوں میں ہیں اور وہی زبردست حکمت والا ہے۔'
+  },
+  {
+    id: 'allahumma_anta_khalaqtani_1',
+    period: 'both',
+    title: 'Allahumma Anta Khalaqtani',
+    target: 1,
+    arabic: 'اَللّٰهُمَّ اَنْتَ خَلَقْتَنِيْ وَاَنْتَ تَهْدِيْنِيْ وَاَنْتَ تُطْعِمُنِيْ وَاَنْتَ تَسْقِيْنِيْ وَاَنْتَ تُمِيْتُنِيْ وَاَنْتَ تُحْيِيْنِيْ',
+    urdu: 'اے اللہ! آپ ہی نے مجھے پیدا کیا اور آپ ہی مجھے ہدایت دینے والے ہیں اور آپ ہی مجھے کھلاتے ہیں اور آپ ہی مجھے پلاتے ہیں اور آپ ہی مجھے ماریں گے اور آپ ہی مجھے زندہ کریں گے۔'
+  },
+  { id: 'asbahna_imsak_sama_morning_3', period: 'morning', title: 'Asbahna wa Asbahal Mulku (Imsak As-Sama)', target: 3, arabic: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ كُلُّهُ لِلَّهِ أَعُوذُ بِاللَّهِ الَّذِي يُمْسِكُ السَّمَاءَ أَنْ تَقَعَ عَلَى الْأَرْضِ إِلَّا بِإِذْنِهِ مِنْ شَرِّ مَا خَلَقَ وَذَرَأَ وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ', urdu: 'اللہ کے لیے ہم نے صبح کی اور پوری سلطنت نے صبح کی، تمام تعریف اللہ کے لیے ہے، پناہ لیتا ہوں اللہ کی جس نے آسمان کو روکے رکھا کہ وہ زمین پر گرے مگر اس کی اجازت سے مخلوق کی برائی سے اور جو پھیلی ہے اور شیطان کے شر اور اس کے شرک سے۔' },
+  { id: 'amsayna_imsak_sama_evening_3', period: 'evening', title: 'Amsayna wa Amsal Mulku (Imsak As-Sama)', target: 3, arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ وَالْحَمْدُ كُلُّهُ لِلَّهِ أَعُوذُ بِاللَّهِ الَّذِي يُمْسِكُ السَّمَاءَ أَنْ تَقَعَ عَلَى الْأَرْضِ إِلَّا بِإِذْنِهِ مِنْ شَرِّ مَا خَلَقَ وَذَرَأَ وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ', urdu: 'اللہ کے لیے ہم نے شام کی اور پوری سلطنت نے شام کی، تمام تعریف اللہ کے لیے ہے، پناہ لیتا ہوں اللہ کی جس نے آسمان کو روکے رکھا کہ وہ زمین پر گرے مگر اس کی اجازت سے مخلوق کی برائی سے اور جو پھیلی ہے اور شیطان کے شر اور اس کے شرک سے۔' },
+  { id: 'subhanallahi_wa_bihamdihi_100', period: 'both', title: 'Subhanallahi wa Bihamdihi', target: 100, arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', urdu: 'میں اللہ کی پاکی بیان کرتا ہوں اس کی شان کے لائق اور اس کی تعریف کرتا ہوں اس کی بیان کی ہوئی تعریف کے ساتھ۔' },
+  { id: 'allahummaghfirli_lil_mumineen_27', period: 'morning', title: 'Allahummaghfirli walil-Mu’minina wal-Mu’minat', target: 27, arabic: 'اللَّهُمَّ اغْفِرْ لِي وَلِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ وَالْمُسْلِمِينَ وَالْمُسْلِمَاتِ', urdu: 'اے اللہ! میری اور تمام مومن مردوں اور مومن عورتوں اور تمام مسلمان مردوں اور مسلمان عورتوں کی مغفرت فرما۔' },
+  { id: 'allahu_akbar_100', period: 'both', title: 'Allahu Akbar', target: 100, arabic: 'اللَّهُ أَكْبَرُ', urdu: 'اللہ بہت بڑا ہے۔' },
+  { id: 'alhamdulillah_100', period: 'both', title: 'Alhamdulillah', target: 100, arabic: 'الْحَمْدُ لِلَّهِ', urdu: 'سب تعریف اللہ ہی کے لیے ہے۔' },
+  { id: 'subhanallah_100', period: 'both', title: 'Subhanallah', target: 100, arabic: 'سُبْحَانَ اللَّهِ', urdu: 'اللہ پاک ہے۔' },
+  { id: 'la_ilaha_illallah_100', period: 'both', title: 'La Ilaha Illallah', target: 100, arabic: 'لَا إِلَهَ إِلَّا اللَّهُ', urdu: 'اللہ کے سوا کوئی معبود نہیں۔' },
+  { id: 'subhanallahi_adada_khalqihi_3', period: 'morning', title: 'Subhanallahi wa Bihamdihi (Adada Khalqihi)', target: 3, arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ', urdu: 'پاک ہے اللہ کی ذات اور اُسی کے لیے ساری تعریف ہے، اُس کی مخلوق کی تعداد کے برابر، اُس کی ذات کی خوشنودی کے برابر، اُس کے عرش کے وزن کے برابر، اور اُس کے کلمات (صفات) کی سیاہی کے برابر۔' },
+  { id: 'la_ilaha_wahdahu_lahul_mulk_10', period: 'both', title: 'La Ilaha Illallahu Wahdahu (After Fajr & Maghrib)', target: 10, arabic: 'لَا إِلَهَ إِلَّا اللَّهُ، وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِي وَيُمِيتُ، بِيَدِهِ الْخَيْرُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اُس کا کوئی شریک نہیں، اُسی کے لیے بادشاہت ہے اور اُسی کے لیے تعریف ہے، وہی زندہ کرتا اور وہی موت دیتا ہے، اُسی کے ہاتھ میں ساری بھلائی ہے اور وہ ہر چیز پر قادر ہے۔' },
+  { id: 'allahumma_ajirni_minan_naar_7', period: 'both', title: 'Allahumma Ajirni minan-Naar', target: 7, arabic: 'اللَّهُمَّ أَجِرْنِي مِنَ النَّارِ', urdu: 'اے اللہ مجھے آگ (جہنم) سے پناہ عطا فرما۔' },
+  { id: 'mashallah_la_hawla_ashhadu_1', period: 'morning', title: 'Ma Sha’Allah La Hawla (Ashhadu)', target: 1, arabic: 'مَا شَاءَ اللَّهُ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، أَشْهَدُ أَنَّ اللَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ جو چاہے، گناہوں سے بچنے کی طاقت اور نیک کام کرنے کی قوّت صرف اللہ تعالیٰ ہی کی جانب سے ہے، میں گواہی دیتا ہوں کہ اللہ ہر چیز پر قدرت رکھنے والا ہے۔' }
+];
+const TASBEEH_REWARD_AP = { morning: 10, evening: 10 };
+
+const STORAGE_KEY = 'qt_standalone_v1';
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function defaultState(){
+  return {
+    date: todayKey(),
+    ap: 0,
+    adh: { m: false, e: false },
+    quranPos: { surah: 1, ayah: 1 },
+    quranHistory: [],
+    tasbeeh: { morning: {}, evening: {} },
+    generalTasbeeh: [
+      { id: 'gen_subhanallah', title: 'SubhanAllah', arabic: 'سُبْحَانَ اللَّهِ', target: 33, count: 0 },
+      { id: 'gen_alhamdulillah', title: 'Alhamdulillah', arabic: 'الْحَمْدُ لِلَّهِ', target: 33, count: 0 },
+      { id: 'gen_allahuakbar', title: 'Allahu Akbar', arabic: 'اللَّهُ أَكْبَرُ', target: 34, count: 0 }
+    ]
+  };
+}
+
+let S = defaultState();
+let currentMode = 'morning';
+
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){}
+}
+
+function setStatus(msg){
+  const el = document.getElementById('status-msg');
+  if(el) el.textContent = msg || '';
+}
+
+function normalizeState(){
+  const def = defaultState();
+  if(!S || typeof S !== 'object' || Array.isArray(S)) S = def;
+  if(typeof S.date !== 'string' || !S.date) S.date = todayKey();
+  S.ap = Math.max(0, Number(S.ap) || 0);
+  if(!S.adh || typeof S.adh !== 'object') S.adh = { m: false, e: false };
+  if(!S.quranPos || typeof S.quranPos !== 'object') S.quranPos = { surah: 1, ayah: 1 };
+  S.quranPos.surah = Math.max(1, Math.min(SURAHS.length, Math.floor(Number(S.quranPos.surah) || 1)));
+  const maxA = SURAHS[S.quranPos.surah - 1][1];
+  S.quranPos.ayah = Math.max(1, Math.min(maxA, Math.floor(Number(S.quranPos.ayah) || 1)));
+  if(!Array.isArray(S.quranHistory)) S.quranHistory = [];
+  if(!S.tasbeeh || typeof S.tasbeeh !== 'object') S.tasbeeh = { morning: {}, evening: {} };
+  if(!S.tasbeeh.morning || typeof S.tasbeeh.morning !== 'object') S.tasbeeh.morning = {};
+  if(!S.tasbeeh.evening || typeof S.tasbeeh.evening !== 'object') S.tasbeeh.evening = {};
+  if(!Array.isArray(S.generalTasbeeh) || !S.generalTasbeeh.length){
+    S.generalTasbeeh = def.generalTasbeeh;
+  }else{
+    S.generalTasbeeh = S.generalTasbeeh.filter(x => x && typeof x === 'object').map((x, idx) => ({
+      id: String(x.id || ('gen_' + idx)),
+      title: String(x.title || 'Dhikr').slice(0, 80),
+      arabic: String(x.arabic || '').slice(0, 120),
+      target: Math.max(1, Math.floor(Number(x.target) || 33)),
+      count: Math.max(0, Math.floor(Number(x.count) || 0))
+    }));
+  }
+}
+
+function rolloverIfNeeded(){
+  const t = todayKey();
+  if(S.date !== t){
+    S.date = t;
+    S.adh = { m: false, e: false };
+    S.tasbeeh = { morning: {}, evening: {} };
+    saveState();
+    setStatus('New day rollover complete');
+  }
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) S = JSON.parse(raw);
+  }catch(e){ S = defaultState(); }
+  normalizeState();
+  rolloverIfNeeded();
+}
+
+window.switchMainTab = function(tab){
+  const isQ = tab === 'quran';
+  document.getElementById('tab-quran').classList.toggle('active', isQ);
+  document.getElementById('tab-tasbeeh').classList.toggle('active', !isQ);
+  document.getElementById('panel-quran').classList.toggle('active', isQ);
+  document.getElementById('panel-tasbeeh').classList.toggle('active', !isQ);
+  render();
+};
+
+function initQuranSelect(){
+  const sel = document.getElementById('q-surah');
+  if(!sel || sel.options.length === SURAHS.length) return;
+  sel.innerHTML = '';
+  SURAHS.forEach((s, idx) => {
+    const opt = document.createElement('option');
+    opt.value = String(idx + 1);
+    opt.textContent = (idx + 1) + '. ' + s[0] + ' (' + s[1] + ')';
+    sel.appendChild(opt);
+  });
+}
+
+function versesBefore(surah){
+  let sum = 0;
+  for(let i = 0; i < surah - 1; i++) sum += SURAHS[i][1];
+  return sum;
+}
+
+window.onQuranSelectChange = function(){
+  const sel = document.getElementById('q-surah');
+  const ay = document.getElementById('q-ayah');
+  const idx = Math.max(0, Math.min(SURAHS.length - 1, (parseInt(sel.value, 10) || 1) - 1));
+  const maxA = SURAHS[idx][1];
+  if(ay){
+    ay.max = maxA;
+    if((parseInt(ay.value, 10) || 1) > maxA) ay.value = maxA;
+  }
+  setQuranPosFromInputs();
+};
+
+window.setQuranPosFromInputs = function(){
+  const sIdx = Math.max(0, Math.min(SURAHS.length - 1, (parseInt(document.getElementById('q-surah').value, 10) || 1) - 1));
+  const maxA = SURAHS[sIdx][1];
+  const aVal = Math.max(1, Math.min(maxA, parseInt(document.getElementById('q-ayah').value, 10) || 1));
+  S.quranPos = { surah: sIdx + 1, ayah: aVal };
+  saveState();
+  renderQuran();
+};
+
+window.stepQuran = function(delta){
+  let s = S.quranPos.surah;
+  let a = S.quranPos.ayah + delta;
+  while(a > SURAHS[s - 1][1]){
+    a -= SURAHS[s - 1][1];
+    s++;
+    if(s > SURAHS.length){ s = SURAHS.length; a = SURAHS[s - 1][1]; break; }
+  }
+  while(a < 1){
+    if(s <= 1){ a = 1; break; }
+    s--;
+    a += SURAHS[s - 1][1];
+  }
+  S.quranPos = { surah: s, ayah: a };
+  saveState();
+  renderQuran();
+};
+
+window.logQuranSession = function(){
+  const s = S.quranPos.surah, a = S.quranPos.ayah;
+  const label = SURAHS[s - 1][0] + ' : ' + a;
+  S.quranHistory.unshift({
+    date: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    pos: label,
+    completedVerses: versesBefore(s) + (a - 1)
+  });
+  if(S.quranHistory.length > 100) S.quranHistory.length = 100;
+  S.ap += 5;
+  saveState();
+  setStatus('Logged ' + label + ' (+5 AP)');
+  render();
+};
+
+function renderQuran(){
+  initQuranSelect();
+  const s = S.quranPos.surah, a = S.quranPos.ayah;
+  const maxA = SURAHS[s - 1][1];
+  const sel = document.getElementById('q-surah');
+  const ay = document.getElementById('q-ayah');
+  if(sel) sel.value = String(s);
+  if(ay){ ay.max = maxA; ay.value = String(a); }
+  const completed = versesBefore(s) + (a - 1);
+  const left = Math.max(0, QURAN_TOTAL - completed);
+  const pct = Math.min(100, Math.round((completed / QURAN_TOTAL) * 100));
+  document.getElementById('q-bar').style.width = pct + '%';
+  document.getElementById('q-stats').innerHTML =
+    '<span>Surah: <b>' + SURAHS[s - 1][0] + '</b> (' + a + '/' + maxA + ')</span>' +
+    '<span>Completed: <b>' + completed + '</b> / ' + QURAN_TOTAL + ' (' + pct + '%)</span>' +
+    '<span>Remaining: <b>' + left + '</b></span>';
+
+  const hEl = document.getElementById('q-history');
+  hEl.innerHTML = S.quranHistory.length
+    ? S.quranHistory.slice(0, 40).map(x => '<div><b>' + x.pos + '</b> — ' + x.date + ' (' + x.completedVerses + ' verses)</div>').join('')
+    : '<div>No reading sessions logged yet.</div>';
+}
+
+window.setMode = function(mode){
+  currentMode = (mode === 'evening' || mode === 'general') ? mode : 'morning';
+  document.getElementById('sub-morning').classList.toggle('active', currentMode === 'morning');
+  document.getElementById('sub-evening').classList.toggle('active', currentMode === 'evening');
+  document.getElementById('sub-general').classList.toggle('active', currentMode === 'general');
+  renderTasbeeh();
+};
+
+function periodItems(p){
+  return TASBEEH_ITEMS.filter(it => it.period === p);
+}
+
+window.incAdhkar = function(p, id, delta){
+  const map = S.tasbeeh[p] || (S.tasbeeh[p] = {});
+  const item = TASBEEH_ITEMS.find(x => x.id === id);
+  if(!item) return;
+  const next = Math.max(0, (Number(map[id]) || 0) + delta);
+  map[id] = next;
+
+  const allDone = periodItems(p).every(x => (Number(map[x.id]) || 0) >= x.target);
+  const flagKey = p === 'morning' ? 'm' : 'e';
+  if(allDone && !S.adh[flagKey]){
+    S.adh[flagKey] = true;
+    const bonus = TASBEEH_REWARD_AP[p] || 10;
+    S.ap += bonus;
+    setStatus((p === 'morning' ? 'Morning' : 'Evening') + ' Adhkar complete! +' + bonus + ' AP');
+  }
+  saveState();
+  render();
+};
+
+window.addGeneralTasbeeh = function(){
+  const titleEl = document.getElementById('gen-title');
+  const arabicEl = document.getElementById('gen-arabic');
+  const targetEl = document.getElementById('gen-target');
+  const title = (titleEl.value || '').trim();
+  const arabic = (arabicEl.value || '').trim();
+  const target = Math.max(1, Math.floor(Number(targetEl.value) || 33));
+  if(!title) return setStatus('Enter a name for the Tasbeeh');
+  S.generalTasbeeh.push({
+    id: 'gen_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    title,
+    arabic,
+    target,
+    count: 0
+  });
+  titleEl.value = '';
+  arabicEl.value = '';
+  targetEl.value = '33';
+  saveState();
+  setStatus('Added "' + title + '" (Target: ' + target + ')');
+  renderTasbeeh();
+};
+
+window.stepGeneralCount = function(id, delta){
+  const g = S.generalTasbeeh.find(x => x.id === id);
+  if(!g) return;
+  g.count = Math.max(0, (Number(g.count) || 0) + delta);
+  saveState();
+  renderTasbeeh();
+};
+
+window.updateGeneralTarget = function(id, val){
+  const g = S.generalTasbeeh.find(x => x.id === id);
+  if(!g) return;
+  g.target = Math.max(1, Math.floor(Number(val) || 1));
+  saveState();
+  renderTasbeeh();
+};
+
+window.resetGeneralCount = function(id){
+  const g = S.generalTasbeeh.find(x => x.id === id);
+  if(!g) return;
+  g.count = 0;
+  saveState();
+  renderTasbeeh();
+};
+
+window.deleteGeneralTasbeeh = function(id){
+  if(S.generalTasbeeh.length <= 1) return setStatus('Keep at least one general Tasbeeh');
+  S.generalTasbeeh = S.generalTasbeeh.filter(x => x.id !== id);
+  saveState();
+  renderTasbeeh();
+};
+
+function renderTasbeeh(){
+  const body = document.getElementById('tasbeeh-body');
+  if(currentMode === 'general'){
+    const listHtml = S.generalTasbeeh.map(g => {
+      const pct = Math.min(100, Math.round((g.count / g.target) * 100));
+      const done = g.count >= g.target;
+      return '<div class="item' + (done ? ' done' : '') + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<div><b>' + g.title + '</b>' + (done ? ' <span style="color:var(--ok)">✓ Target Reached</span>' : '') + '</div>' +
+          '<button class="sm" onclick="deleteGeneralTasbeeh(\'' + g.id + '\')">✕</button>' +
+        '</div>' +
+        (g.arabic ? '<div class="ar">' + g.arabic + '</div>' : '') +
+        '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="meta" style="margin-bottom:8px">' +
+          '<span>Count: <b>' + g.count + '</b> / <b>' + g.target + '</b> (' + pct + '%)</span>' +
+          '<label>Target: <input type="number" min="1" value="' + g.target + '" style="width:76px;padding:4px 7px" onchange="updateGeneralTarget(\'' + g.id + '\', this.value)"></label>' +
+        '</div>' +
+        '<div class="row">' +
+          '<button class="pri sm" onclick="stepGeneralCount(\'' + g.id + '\', 1)">+1</button>' +
+          '<button class="pri sm" onclick="stepGeneralCount(\'' + g.id + '\', 10)">+10</button>' +
+          '<button class="sm" onclick="stepGeneralCount(\'' + g.id + '\', -1)">-1</button>' +
+          '<button class="gold sm" onclick="resetGeneralCount(\'' + g.id + '\')">Reset</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    body.innerHTML =
+      '<div class="card" style="background:var(--card2);margin-bottom:12px">' +
+        '<h2>NEW GENERAL TASBEEH &amp; TARGET</h2>' +
+        '<div class="grid2" style="margin-bottom:8px">' +
+          '<input id="gen-title" type="text" placeholder="Dhikr name (e.g. Astaghfirullah)">' +
+          '<input id="gen-arabic" type="text" placeholder="Arabic text (optional)">' +
+        '</div>' +
+        '<div class="row">' +
+          '<label style="font-size:.82rem;color:var(--muted)">Target: <input id="gen-target" type="number" min="1" value="33" style="width:90px"></label>' +
+          '<button class="pri sm" onclick="addGeneralTasbeeh()">+ Add Tasbeeh</button>' +
+        '</div>' +
+      '</div>' + listHtml;
+    return;
+  }
+
+  const p = currentMode;
+  const map = S.tasbeeh[p] || {};
+  const items = periodItems(p);
+  const doneCount = items.filter(x => (Number(map[x.id]) || 0) >= x.target).length;
+  body.innerHTML =
+    '<div class="meta" style="margin-bottom:10px"><span><b>' + p.toUpperCase() + ' ADHKAR</b></span><span>Completed: <b>' + doneCount + '</b> / ' + items.length + '</span></div>' +
+    items.map(it => {
+      const cur = Number(map[it.id]) || 0;
+      const done = cur >= it.target;
+      return '<div class="item' + (done ? ' done' : '') + '">' +
+        '<div><b>' + it.title + '</b>' + (done ? ' <span style="color:var(--ok)">✓</span>' : '') + '</div>' +
+        (it.arabic ? '<div class="ar">' + it.arabic + '</div>' : '') +
+        '<div class="meta" style="margin-bottom:8px"><span>Count: <b>' + cur + '</b> / ' + it.target + '</span></div>' +
+        '<div class="row">' +
+          '<button class="pri sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', 1)">+1</button>' +
+          '<button class="sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', -1)">-1</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+}
+
+function render(){
+  document.getElementById('day-label').textContent = 'Date: ' + S.date;
+  document.getElementById('ap-badge').textContent = 'AP: ' + S.ap;
+  renderQuran();
+  renderTasbeeh();
+}
+
+loadState();
+render();
+})();
+</script>
+</body>
+</html>
