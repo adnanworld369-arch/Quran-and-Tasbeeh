@@ -118,7 +118,7 @@ button.sm{padding:6px 10px;font-size:.82rem}
     </div>
 
     <div class="card">
-      <h2>READING LOG &amp; HISTORY</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h2 style="margin:0">READING LOG &amp; HISTORY</h2><button type="button" class="sm" onclick="clearQuranHistory()">Clear</button></div>
       <div class="hist" id="q-history"></div>
     </div>
   </div>
@@ -349,52 +349,6 @@ function indexToPos(idx){
   return { surah: 114, ayah: SURAHS[113][1] };
 }
 
-function normalizeState(){
-  const def = defaultState();
-  if(!S || typeof S !== 'object' || Array.isArray(S)) S = def;
-  if(typeof S.date !== 'string' || !S.date) S.date = todayKey();
-  if(!S.quranPos || typeof S.quranPos !== 'object') S.quranPos = { surah: 1, ayah: 1 };
-  S.quranPos.surah = Math.max(1, Math.min(SURAHS.length, Math.floor(Number(S.quranPos.surah) || 1)));
-  const maxA = SURAHS[S.quranPos.surah - 1][1];
-  S.quranPos.ayah = Math.max(1, Math.min(maxA, Math.floor(Number(S.quranPos.ayah) || 1)));
-  S.lastLoggedIndex = Math.max(0, Math.min(QURAN_TOTAL, Math.floor(Number(S.lastLoggedIndex) || 0)));
-  if(!Array.isArray(S.quranHistory)) S.quranHistory = [];
-  if(!S.tasbeeh || typeof S.tasbeeh !== 'object') S.tasbeeh = { morning: {}, evening: {} };
-  if(!S.tasbeeh.morning || typeof S.tasbeeh.morning !== 'object') S.tasbeeh.morning = {};
-  if(!S.tasbeeh.evening || typeof S.tasbeeh.evening !== 'object') S.tasbeeh.evening = {};
-  if(!S.simpleCounter || typeof S.simpleCounter !== 'object') S.simpleCounter = { count: 0, target: 33 };
-  S.simpleCounter.count = Math.max(0, Math.floor(Number(S.simpleCounter.count) || 0));
-  S.simpleCounter.target = Math.max(0, Math.floor(Number(S.simpleCounter.target) || 0));
-}
-
-function rolloverIfNeeded(){
-  const t = todayKey();
-  if(S.date !== t){
-    S.date = t;
-    S.tasbeeh = { morning: {}, evening: {} };
-    saveState();
-    setStatus('New day rollover complete');
-  }
-}
-
-function loadState(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw) S = JSON.parse(raw);
-  }catch(e){ S = defaultState(); }
-  normalizeState();
-  rolloverIfNeeded();
-}
-
-window.switchMainTab = function(tab){
-  const isQ = tab === 'quran';
-  document.getElementById('tab-quran').classList.toggle('active', isQ);
-  document.getElementById('tab-tasbeeh').classList.toggle('active', !isQ);
-  document.getElementById('panel-quran').classList.toggle('active', isQ);
-  document.getElementById('panel-tasbeeh').classList.toggle('active', !isQ);
-  render();
-};
-
 function initQuranSelect(){
   const sel = document.getElementById('q-surah');
   if(!sel || sel.options.length === SURAHS.length) return;
@@ -410,25 +364,36 @@ function initQuranSelect(){
 window.onQuranSelectChange = function(){
   const sel = document.getElementById('q-surah');
   const ay = document.getElementById('q-ayah');
-  const idx = Math.max(0, Math.min(SURAHS.length - 1, (parseInt(sel.value, 10) || 1) - 1));
-  const maxA = SURAHS[idx][1];
-  if(ay){
-    ay.max = maxA;
-    if((parseInt(ay.value, 10) || 1) > maxA) ay.value = maxA;
-  }
-  setQuranPosFromInputs();
+  if(!sel || !ay) return;
+  const sIdx = Math.max(0, Math.min(SURAHS.length - 1, (parseInt(sel.value, 10) || 1) - 1));
+  const maxA = SURAHS[sIdx][1];
+  const rawA = parseInt(ay.value, 10);
+  const aVal = Number.isFinite(rawA) ? Math.max(1, Math.min(maxA, rawA)) : 1;
+  ay.max = String(maxA);
+  ay.value = String(aVal);
+  S.quranPos = { surah: sIdx + 1, ayah: aVal };
+  saveState();
+  renderQuran();
 };
 
 window.setQuranPosFromInputs = function(){
-  const sIdx = Math.max(0, Math.min(SURAHS.length - 1, (parseInt(document.getElementById('q-surah').value, 10) || 1) - 1));
+  const sel = document.getElementById('q-surah');
+  const ay = document.getElementById('q-ayah');
+  if(!sel || !ay) return;
+  if(ay.value.trim() === '') return;
+  const sIdx = Math.max(0, Math.min(SURAHS.length - 1, (parseInt(sel.value, 10) || 1) - 1));
   const maxA = SURAHS[sIdx][1];
-  const aVal = Math.max(1, Math.min(maxA, parseInt(document.getElementById('q-ayah').value, 10) || 1));
+  const rawA = parseInt(ay.value, 10);
+  const aVal = Math.max(1, Math.min(maxA, Number.isFinite(rawA) ? rawA : 1));
+  ay.max = String(maxA);
+  ay.value = String(aVal);
   S.quranPos = { surah: sIdx + 1, ayah: aVal };
   saveState();
   renderQuran();
 };
 
 window.stepQuran = function(delta){
+  setQuranPosFromInputs();
   const curIdx = posToIndex(S.quranPos.surah, S.quranPos.ayah);
   const nextIdx = Math.max(1, Math.min(QURAN_TOTAL, curIdx + delta));
   S.quranPos = indexToPos(nextIdx);
@@ -437,26 +402,35 @@ window.stepQuran = function(delta){
 };
 
 window.logQuranSession = function(){
+  setQuranPosFromInputs();
   const curIdx = posToIndex(S.quranPos.surah, S.quranPos.ayah);
-  const prevIdx = Math.max(0, Math.min(curIdx, Number(S.lastLoggedIndex) || 0));
-  const readCount = Math.max(0, curIdx - prevIdx);
+  const prevIdx = Math.max(0, Math.min(QURAN_TOTAL, Number(S.lastLoggedIndex) || 0));
+  const diff = curIdx - prevIdx;
   const startPos = prevIdx > 0 ? indexToPos(prevIdx) : null;
   const endPos = indexToPos(curIdx);
   const endLabel = SURAHS[endPos.surah - 1][0] + ' : ' + endPos.ayah;
   const rangeLabel = startPos
     ? (SURAHS[startPos.surah - 1][0] + ':' + startPos.ayah + ' -> ' + endLabel)
-    : ('Up to ' + endLabel);
+    : ('At ' + endLabel);
+  const deltaText = diff >= 0 ? ('+' + diff) : String(diff);
 
   S.quranHistory.unshift({
     date: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
     range: rangeLabel,
-    readCount: readCount,
+    deltaText: deltaText,
     totalRead: curIdx
   });
   if(S.quranHistory.length > 100) S.quranHistory.length = 100;
   S.lastLoggedIndex = curIdx;
   saveState();
-  setStatus('Saved: ' + endLabel + ' (+' + readCount + ' verses)');
+  setStatus('Saved: ' + endLabel + ' (' + deltaText + ' verses)');
+  renderQuran();
+};
+
+window.clearQuranHistory = function(){
+  S.quranHistory = [];
+  saveState();
+  setStatus('Reading history cleared');
   renderQuran();
 };
 
@@ -467,22 +441,29 @@ function renderQuran(){
   const sel = document.getElementById('q-surah');
   const ay = document.getElementById('q-ayah');
   if(sel) sel.value = String(s);
-  if(ay){ ay.max = maxA; ay.value = String(a); }
+  if(ay){
+    ay.max = String(maxA);
+    if(document.activeElement !== ay){
+      ay.value = String(a);
+    }
+  }
 
-  const curIdx = posToIndex(s, a);
-  const completed = Math.max(curIdx, Number(S.lastLoggedIndex) || 0);
+  const completed = posToIndex(s, a);
   const left = Math.max(0, QURAN_TOTAL - completed);
   const pct = Math.min(100, Math.round((completed / QURAN_TOTAL) * 100));
 
   document.getElementById('q-bar').style.width = pct + '%';
   document.getElementById('q-stats').innerHTML =
     '<span>Current: <b>' + SURAHS[s - 1][0] + ' : ' + a + '</b> (of ' + maxA + ')</span>' +
-    '<span>Read: <b>' + completed + '</b> / ' + QURAN_TOTAL + ' (' + pct + '%)</span>' +
+    '<span>Position: <b>' + completed + '</b> / ' + QURAN_TOTAL + ' (' + pct + '%)</span>' +
     '<span>Remaining: <b>' + left + '</b></span>';
 
   const hEl = document.getElementById('q-history');
   hEl.innerHTML = S.quranHistory.length
-    ? S.quranHistory.slice(0, 50).map(x => '<div><b>' + x.range + '</b> — +' + x.readCount + ' verses (Total: ' + x.totalRead + ') · <span style="color:var(--muted)">' + x.date + '</span></div>').join('')
+    ? S.quranHistory.slice(0, 50).map(x => {
+        const dTxt = x.deltaText !== undefined ? x.deltaText : ('+' + (x.readCount || 0));
+        return '<div><b>' + x.range + '</b> — ' + dTxt + ' verses (At: ' + x.totalRead + ') · <span style="color:var(--muted)">' + x.date + '</span></div>';
+      }).join('')
     : '<div>No reading entries saved yet. Choose Surah &amp; Ayah and tap "Log &amp; Save Progress".</div>';
 }
 
