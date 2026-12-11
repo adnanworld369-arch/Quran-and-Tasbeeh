@@ -264,6 +264,20 @@ button.sm{padding:6px 10px;font-size:.82rem}
       <div id="tasbeeh-body"></div>
     </div>
   </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+      <div>
+        <h2 style="margin:0">BACKUP &amp; RESTORE</h2>
+        <small style="color:var(--muted);font-size:.75rem">Export or restore JSON backup (Android save picker &amp; browser fallback)</small>
+      </div>
+      <div class="row">
+        <button type="button" class="gold sm" onclick="exportBackup()">⬇ Backup Data</button>
+        <button type="button" class="pri sm" onclick="triggerImportBackup()">⬆ Restore Data</button>
+        <input id="restore-backup-file" type="file" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
+      </div>
+    </div>
+    <div class="status" id="backup-status"></div>
+  </div>
 </div>
 
 <script>
@@ -789,6 +803,95 @@ function renderTasbeeh(){
       '</div>';
     }).join('');
 }
+
+
+function setBackupStatus(msg){
+  const el = document.getElementById('backup-status');
+  if(el) el.textContent = msg || '';
+  setStatus(msg || '');
+}
+
+function getNativeBackupBridge(){
+  if(window.QuranTasbeehAndroid && typeof window.QuranTasbeehAndroid.saveBackup === 'function'){
+    return window.QuranTasbeehAndroid;
+  }
+  if(window.GloriousPurposeAndroid && typeof window.GloriousPurposeAndroid.saveBackup === 'function'){
+    return window.GloriousPurposeAndroid;
+  }
+  return null;
+}
+
+function makeBackupPayload(){
+  return {
+    app: "Qur'an & Tasbeeh",
+    format: "quran-tasbeeh-backup",
+    storageKey: STORAGE_KEY,
+    backupCreatedAt: new Date().toISOString(),
+    state: S
+  };
+}
+
+window.exportBackup = function(){
+  try{
+    const backup = makeBackupPayload();
+    const payload = JSON.stringify(backup, null, 2);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const filename = 'Quran-Tasbeeh-Backup-' + stamp + '.json';
+    const bridge = getNativeBackupBridge();
+    if(bridge){
+      bridge.saveBackup(payload, filename);
+      setBackupStatus('Choose a folder in the Android save dialog to save your backup.');
+      return;
+    }
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBackupStatus('✓ Backup file downloaded (' + filename + ').');
+  }catch(e){
+    setBackupStatus('Backup failed: ' + (e && e.message ? e.message : e));
+  }
+};
+
+window.triggerImportBackup = function(){
+  const input = document.getElementById('restore-backup-file');
+  if(!input) return;
+  input.value = '';
+  input.click();
+};
+
+window.restoreBackupFromText = function(rawText){
+  const parsed = JSON.parse(rawText);
+  if(!parsed || typeof parsed !== 'object' || !parsed.state || typeof parsed.state !== 'object'){
+    throw new Error('Invalid backup file format.');
+  }
+  if(!confirm('Restore this backup? Current tracker data will be replaced.')) return;
+  S = parsed.state;
+  normalizeState();
+  rolloverIfNeeded();
+  saveState();
+  render();
+  setBackupStatus('✓ Backup restored successfully.');
+};
+
+window.importBackup = async function(event){
+  const file = event && event.target && event.target.files && event.target.files[0];
+  if(!file) return;
+  try{
+    if(file.size > 25 * 1024 * 1024){
+      throw new Error('Backup file is too large (maximum 25 MB).');
+    }
+    const text = await file.text();
+    window.restoreBackupFromText(text);
+  }catch(e){
+    setBackupStatus('Restore failed: ' + (e && e.message ? e.message : e));
+  }
+};
 
 function render(){
   document.getElementById('day-label').textContent = 'Date: ' + S.date;
