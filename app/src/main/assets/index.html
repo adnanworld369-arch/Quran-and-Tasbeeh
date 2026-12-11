@@ -49,8 +49,8 @@ button.sm{padding:6px 10px;font-size:.82rem}
 .ar{font-family:'AlMajeedQuranic','JameelNooriNastaleeq',serif;font-size:1.35rem;line-height:1.9;color:var(--gold);margin:4px 0;direction:rtl;text-align:right}
 .ur{font-family:'JameelNooriNastaleeq','AlMajeedQuranic',serif;font-size:1.15rem;line-height:1.85;color:var(--text);margin:4px 0;direction:rtl;text-align:right}
 .meta{font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.hist{font-size:.82rem;color:var(--muted);max-height:170px;overflow-y:auto}
-.hist div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.hist{font-size:.82rem;color:var(--muted);max-height:190px;overflow-y:auto}
+.hist div{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .status{font-size:.78rem;color:var(--accent);min-height:18px}
 </style>
 </head>
@@ -87,15 +87,16 @@ button.sm{padding:6px 10px;font-size:.82rem}
       <div class="row" style="margin-top:10px">
         <button class="pri sm" onclick="stepQuran(1)">+1 Ayah</button>
         <button class="pri sm" onclick="stepQuran(5)">+5 Ayahs</button>
+        <button class="pri sm" onclick="stepQuran(10)">+10 Ayahs</button>
         <button class="sm" onclick="stepQuran(-1)">-1 Ayah</button>
-        <button class="gold sm" onclick="logQuranSession()">✓ Log Reading Session</button>
+        <button class="gold sm" onclick="logQuranSession()">✓ Log &amp; Save Progress</button>
       </div>
       <div class="bar-wrap"><div class="bar-fill" id="q-bar" style="width:0%"></div></div>
       <div class="meta" id="q-stats"></div>
     </div>
 
     <div class="card">
-      <h2>READING HISTORY</h2>
+      <h2>READING LOG &amp; HISTORY</h2>
       <div class="hist" id="q-history"></div>
     </div>
   </div>
@@ -266,7 +267,7 @@ const TASBEEH_ITEMS = [
   { id: 'mashallah_la_hawla_ashhadu_1', period: 'morning', title: 'Ma Sha’Allah La Hawla (Ashhadu)', target: 1, arabic: 'مَا شَاءَ اللَّهُ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، أَشْهَدُ أَنَّ اللَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ جو چاہے، گناہوں سے بچنے کی طاقت اور نیک کام کرنے کی قوّت صرف اللہ تعالیٰ ہی کی جانب سے ہے، میں گواہی دیتا ہوں کہ اللہ ہر چیز پر قدرت رکھنے والا ہے۔' }
 ];
 
-const STORAGE_KEY = 'qt_general_v2';
+const STORAGE_KEY = 'qt_general_v3';
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -276,6 +277,7 @@ function defaultState(){
   return {
     date: todayKey(),
     quranPos: { surah: 1, ayah: 1 },
+    lastLoggedIndex: 0,
     quranHistory: [],
     tasbeeh: { morning: {}, evening: {} },
     generalTasbeeh: [
@@ -298,6 +300,30 @@ function setStatus(msg){
   if(el) el.textContent = msg || '';
 }
 
+function versesBefore(surah){
+  let sum = 0;
+  for(let i = 0; i < surah - 1; i++) sum += SURAHS[i][1];
+  return sum;
+}
+
+function posToIndex(surah, ayah){
+  const s = Math.max(1, Math.min(SURAHS.length, Math.floor(Number(surah) || 1)));
+  const maxA = SURAHS[s - 1][1];
+  const a = Math.max(1, Math.min(maxA, Math.floor(Number(ayah) || 1)));
+  return versesBefore(s) + a;
+}
+
+function indexToPos(idx){
+  const clamped = Math.max(1, Math.min(QURAN_TOTAL, Math.floor(Number(idx) || 1)));
+  let rem = clamped;
+  for(let i = 0; i < SURAHS.length; i++){
+    const count = SURAHS[i][1];
+    if(rem <= count) return { surah: i + 1, ayah: rem };
+    rem -= count;
+  }
+  return { surah: 114, ayah: SURAHS[113][1] };
+}
+
 function normalizeState(){
   const def = defaultState();
   if(!S || typeof S !== 'object' || Array.isArray(S)) S = def;
@@ -306,6 +332,7 @@ function normalizeState(){
   S.quranPos.surah = Math.max(1, Math.min(SURAHS.length, Math.floor(Number(S.quranPos.surah) || 1)));
   const maxA = SURAHS[S.quranPos.surah - 1][1];
   S.quranPos.ayah = Math.max(1, Math.min(maxA, Math.floor(Number(S.quranPos.ayah) || 1)));
+  S.lastLoggedIndex = Math.max(0, Math.min(QURAN_TOTAL, Math.floor(Number(S.lastLoggedIndex) || 0)));
   if(!Array.isArray(S.quranHistory)) S.quranHistory = [];
   if(!S.tasbeeh || typeof S.tasbeeh !== 'object') S.tasbeeh = { morning: {}, evening: {} };
   if(!S.tasbeeh.morning || typeof S.tasbeeh.morning !== 'object') S.tasbeeh.morning = {};
@@ -364,12 +391,6 @@ function initQuranSelect(){
   });
 }
 
-function versesBefore(surah){
-  let sum = 0;
-  for(let i = 0; i < surah - 1; i++) sum += SURAHS[i][1];
-  return sum;
-}
-
 window.onQuranSelectChange = function(){
   const sel = document.getElementById('q-surah');
   const ay = document.getElementById('q-ayah');
@@ -392,35 +413,35 @@ window.setQuranPosFromInputs = function(){
 };
 
 window.stepQuran = function(delta){
-  let s = S.quranPos.surah;
-  let a = S.quranPos.ayah + delta;
-  while(a > SURAHS[s - 1][1]){
-    a -= SURAHS[s - 1][1];
-    s++;
-    if(s > SURAHS.length){ s = SURAHS.length; a = SURAHS[s - 1][1]; break; }
-  }
-  while(a < 1){
-    if(s <= 1){ a = 1; break; }
-    s--;
-    a += SURAHS[s - 1][1];
-  }
-  S.quranPos = { surah: s, ayah: a };
+  const curIdx = posToIndex(S.quranPos.surah, S.quranPos.ayah);
+  const nextIdx = Math.max(1, Math.min(QURAN_TOTAL, curIdx + delta));
+  S.quranPos = indexToPos(nextIdx);
   saveState();
   renderQuran();
 };
 
 window.logQuranSession = function(){
-  const s = S.quranPos.surah, a = S.quranPos.ayah;
-  const label = SURAHS[s - 1][0] + ' : ' + a;
+  const curIdx = posToIndex(S.quranPos.surah, S.quranPos.ayah);
+  const prevIdx = Math.max(0, Math.min(curIdx, Number(S.lastLoggedIndex) || 0));
+  const readCount = Math.max(0, curIdx - prevIdx);
+  const startPos = prevIdx > 0 ? indexToPos(prevIdx) : null;
+  const endPos = indexToPos(curIdx);
+  const endLabel = SURAHS[endPos.surah - 1][0] + ' : ' + endPos.ayah;
+  const rangeLabel = startPos
+    ? (SURAHS[startPos.surah - 1][0] + ':' + startPos.ayah + ' -> ' + endLabel)
+    : ('Up to ' + endLabel);
+
   S.quranHistory.unshift({
     date: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-    pos: label,
-    completedVerses: versesBefore(s) + (a - 1)
+    range: rangeLabel,
+    readCount: readCount,
+    totalRead: curIdx
   });
   if(S.quranHistory.length > 100) S.quranHistory.length = 100;
+  S.lastLoggedIndex = curIdx;
   saveState();
-  setStatus('Logged ' + label);
-  render();
+  setStatus('Saved: ' + endLabel + ' (+' + readCount + ' verses)');
+  renderQuran();
 };
 
 function renderQuran(){
@@ -431,19 +452,22 @@ function renderQuran(){
   const ay = document.getElementById('q-ayah');
   if(sel) sel.value = String(s);
   if(ay){ ay.max = maxA; ay.value = String(a); }
-  const completed = versesBefore(s) + (a - 1);
+
+  const curIdx = posToIndex(s, a);
+  const completed = Math.max(curIdx, Number(S.lastLoggedIndex) || 0);
   const left = Math.max(0, QURAN_TOTAL - completed);
   const pct = Math.min(100, Math.round((completed / QURAN_TOTAL) * 100));
+
   document.getElementById('q-bar').style.width = pct + '%';
   document.getElementById('q-stats').innerHTML =
-    '<span>Surah: <b>' + SURAHS[s - 1][0] + '</b> (' + a + '/' + maxA + ')</span>' +
-    '<span>Completed: <b>' + completed + '</b> / ' + QURAN_TOTAL + ' (' + pct + '%)</span>' +
+    '<span>Current: <b>' + SURAHS[s - 1][0] + ' : ' + a + '</b> (of ' + maxA + ')</span>' +
+    '<span>Read: <b>' + completed + '</b> / ' + QURAN_TOTAL + ' (' + pct + '%)</span>' +
     '<span>Remaining: <b>' + left + '</b></span>';
 
   const hEl = document.getElementById('q-history');
   hEl.innerHTML = S.quranHistory.length
-    ? S.quranHistory.slice(0, 40).map(x => '<div><b>' + x.pos + '</b> — ' + x.date + ' (' + x.completedVerses + ' verses)</div>').join('')
-    : '<div>No reading sessions logged yet.</div>';
+    ? S.quranHistory.slice(0, 50).map(x => '<div><b>' + x.range + '</b> — +' + x.readCount + ' verses (Total: ' + x.totalRead + ') · <span style="color:var(--muted)">' + x.date + '</span></div>').join('')
+    : '<div>No reading entries saved yet. Choose Surah &amp; Ayah and tap "Log &amp; Save Progress".</div>';
 }
 
 window.setMode = function(mode){
@@ -463,6 +487,13 @@ window.incAdhkar = function(p, id, delta){
   const item = TASBEEH_ITEMS.find(x => x.id === id);
   if(!item) return;
   map[id] = Math.max(0, (Number(map[id]) || 0) + delta);
+  saveState();
+  renderTasbeeh();
+};
+
+window.resetAdhkarItem = function(p, id){
+  const map = S.tasbeeh[p] || (S.tasbeeh[p] = {});
+  map[id] = 0;
   saveState();
   renderTasbeeh();
 };
@@ -540,7 +571,7 @@ function renderTasbeeh(){
         (g.urdu ? '<div class="ur">' + g.urdu + '</div>' : '') +
         '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
         '<div class="meta" style="margin-bottom:8px">' +
-          '<span>Count: <b>' + g.count + '</b> / <b>' + g.target + '</b> (' + pct + '%)</span>' +
+          '<span>Counter: <b>' + g.count + '</b> / <b>' + g.target + '</b> (' + pct + '%)</span>' +
           '<label>Target: <input type="number" min="1" value="' + g.target + '" style="width:76px;padding:4px 7px" onchange="updateGeneralTarget(\'' + g.id + '\', this.value)"></label>' +
         '</div>' +
         '<div class="row">' +
@@ -578,15 +609,18 @@ function renderTasbeeh(){
     '<div class="meta" style="margin-bottom:10px"><span><b>' + p.toUpperCase() + ' ADHKAR</b></span><span>Completed: <b>' + doneCount + '</b> / ' + items.length + '</span></div>' +
     items.map(it => {
       const cur = Number(map[it.id]) || 0;
+      const pct = Math.min(100, Math.round((cur / it.target) * 100));
       const done = cur >= it.target;
       return '<div class="item' + (done ? ' done' : '') + '">' +
         '<div><b>' + it.title + '</b>' + (done ? ' <span style="color:var(--ok)">✓</span>' : '') + '</div>' +
         (it.arabic ? '<div class="ar">' + it.arabic + '</div>' : '') +
         (it.urdu ? '<div class="ur">' + it.urdu + '</div>' : '') +
-        '<div class="meta" style="margin-bottom:8px"><span>Count: <b>' + cur + '</b> / ' + it.target + '</span></div>' +
+        '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="meta" style="margin-bottom:8px"><span>Counter: <b>' + cur + '</b> / <b>' + it.target + '</b></span></div>' +
         '<div class="row">' +
           '<button class="pri sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', 1)">+1</button>' +
           '<button class="sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', -1)">-1</button>' +
+          '<button class="gold sm" onclick="resetAdhkarItem(\'' + p + '\', \'' + it.id + '\')">Reset</button>' +
         '</div>' +
       '</div>';
     }).join('');
