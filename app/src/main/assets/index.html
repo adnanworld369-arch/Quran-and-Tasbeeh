@@ -98,27 +98,30 @@ button.sm{padding:6px 10px;font-size:.82rem}
       <h2>CURRENT POSITION &amp; KHATMAH PROGRESS</h2>
       <div class="grid2">
         <div>
-          <label style="font-size:.78rem;color:var(--muted)">Surah</label><br>
+          <label for="q-surah" style="font-size:.78rem;color:var(--muted)">Surah</label><br>
           <select id="q-surah" style="width:100%" onchange="onQuranSelectChange()"></select>
         </div>
         <div>
-          <label style="font-size:.78rem;color:var(--muted)">Ayah</label><br>
+          <label for="q-ayah" style="font-size:.78rem;color:var(--muted)">Ayah</label><br>
           <input id="q-ayah" type="number" min="1" style="width:100%" onchange="setQuranPosFromInputs()">
         </div>
       </div>
       <div class="row" style="margin-top:10px">
-        <button class="pri sm" onclick="stepQuran(1)">+1 Ayah</button>
-        <button class="pri sm" onclick="stepQuran(5)">+5 Ayahs</button>
-        <button class="pri sm" onclick="stepQuran(10)">+10 Ayahs</button>
-        <button class="sm" onclick="stepQuran(-1)">-1 Ayah</button>
-        <button class="gold sm" onclick="logQuranSession()">✓ Log &amp; Save Progress</button>
+        <button type="button" class="pri sm" onclick="stepQuran(1)">+1 Ayah</button>
+        <button type="button" class="pri sm" onclick="stepQuran(5)">+5 Ayahs</button>
+        <button type="button" class="pri sm" onclick="stepQuran(10)">+10 Ayahs</button>
+        <button type="button" class="sm" onclick="stepQuran(-1)">-1 Ayah</button>
+        <button type="button" class="gold sm" onclick="logQuranSession()">✓ Log &amp; Save Progress</button>
       </div>
       <div class="bar-wrap"><div class="bar-fill" id="q-bar" style="width:0%"></div></div>
       <div class="meta" id="q-stats"></div>
     </div>
 
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h2 style="margin:0">READING LOG &amp; HISTORY</h2><button type="button" class="sm" onclick="clearQuranHistory()">Clear</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+        <h2 style="margin:0">READING LOG &amp; HISTORY</h2>
+        <button type="button" class="sm" onclick="clearQuranHistory()">Clear</button>
+      </div>
       <div class="hist" id="q-history"></div>
     </div>
   </div>
@@ -126,9 +129,9 @@ button.sm{padding:6px 10px;font-size:.82rem}
   <div class="panel" id="panel-tasbeeh">
     <div class="card">
       <div class="subtabs">
-        <button class="subtab active" id="sub-morning" onclick="setMode('morning')">🌅 Morning</button>
-        <button class="subtab" id="sub-evening" onclick="setMode('evening')">🌇 Evening</button>
-        <button class="subtab" id="sub-general" onclick="setMode('general')">📿 General Tasbeeh</button>
+        <button type="button" class="subtab active" id="sub-morning" onclick="setMode('morning')">🌅 Morning</button>
+        <button type="button" class="subtab" id="sub-evening" onclick="setMode('evening')">🌇 Evening</button>
+        <button type="button" class="subtab" id="sub-general" onclick="setMode('general')">📿 General Tasbeeh</button>
       </div>
       <div id="tasbeeh-body"></div>
     </div>
@@ -289,7 +292,7 @@ const TASBEEH_ITEMS = [
   { id: 'mashallah_la_hawla_ashhadu_1', period: 'morning', title: 'Ma Sha’Allah La Hawla (Ashhadu)', target: 1, arabic: 'مَا شَاءَ اللَّهُ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، أَشْهَدُ أَنَّ اللَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ جو چاہے، گناہوں سے بچنے کی طاقت اور نیک کام کرنے کی قوّت صرف اللہ تعالیٰ ہی کی جانب سے ہے، میں گواہی دیتا ہوں کہ اللہ ہر چیز پر قدرت رکھنے والا ہے۔' }
 ];
 
-const STORAGE_KEY = 'qt_general_v6';
+const STORAGE_KEY = 'qt_general_v7';
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -349,16 +352,64 @@ function indexToPos(idx){
   return { surah: 114, ayah: SURAHS[113][1] };
 }
 
+function normalizeState(){
+  const def = defaultState();
+  if(!S || typeof S !== 'object' || Array.isArray(S)) S = def;
+  if(typeof S.date !== 'string' || !S.date) S.date = todayKey();
+  if(!S.quranPos || typeof S.quranPos !== 'object') S.quranPos = { surah: 1, ayah: 1 };
+  S.quranPos.surah = Math.max(1, Math.min(SURAHS.length, Math.floor(Number(S.quranPos.surah) || 1)));
+  const maxA = SURAHS[S.quranPos.surah - 1][1];
+  S.quranPos.ayah = Math.max(1, Math.min(maxA, Math.floor(Number(S.quranPos.ayah) || 1)));
+  S.lastLoggedIndex = Math.max(0, Math.min(QURAN_TOTAL, Math.floor(Number(S.lastLoggedIndex) || 0)));
+  if(!Array.isArray(S.quranHistory)) S.quranHistory = [];
+  if(!S.tasbeeh || typeof S.tasbeeh !== 'object') S.tasbeeh = { morning: {}, evening: {} };
+  if(!S.tasbeeh.morning || typeof S.tasbeeh.morning !== 'object') S.tasbeeh.morning = {};
+  if(!S.tasbeeh.evening || typeof S.tasbeeh.evening !== 'object') S.tasbeeh.evening = {};
+  if(!S.simpleCounter || typeof S.simpleCounter !== 'object') S.simpleCounter = { count: 0, target: 33 };
+  S.simpleCounter.count = Math.max(0, Math.floor(Number(S.simpleCounter.count) || 0));
+  S.simpleCounter.target = Math.max(0, Math.floor(Number(S.simpleCounter.target) || 0));
+}
+
+function rolloverIfNeeded(){
+  const t = todayKey();
+  if(S.date !== t){
+    S.date = t;
+    S.tasbeeh = { morning: {}, evening: {} };
+    saveState();
+    setStatus('New day rollover complete');
+  }
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) S = JSON.parse(raw);
+  }catch(e){ S = defaultState(); }
+  normalizeState();
+  rolloverIfNeeded();
+}
+
+window.switchMainTab = function(tab){
+  const isQ = tab === 'quran';
+  document.getElementById('tab-quran').classList.toggle('active', isQ);
+  document.getElementById('tab-tasbeeh').classList.toggle('active', !isQ);
+  document.getElementById('panel-quran').classList.toggle('active', isQ);
+  document.getElementById('panel-tasbeeh').classList.toggle('active', !isQ);
+  render();
+};
+
 function initQuranSelect(){
   const sel = document.getElementById('q-surah');
-  if(!sel || sel.options.length === SURAHS.length) return;
-  sel.innerHTML = '';
-  SURAHS.forEach((s, idx) => {
-    const opt = document.createElement('option');
-    opt.value = String(idx + 1);
-    opt.textContent = (idx + 1) + '. ' + s[0] + ' (' + s[1] + ')';
-    sel.appendChild(opt);
-  });
+  if(!sel) return;
+  if(sel.options.length !== SURAHS.length){
+    sel.innerHTML = '';
+    SURAHS.forEach((s, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx + 1);
+      opt.textContent = (idx + 1) + '. ' + s[0] + ' (' + s[1] + ')';
+      sel.appendChild(opt);
+    });
+  }
 }
 
 window.onQuranSelectChange = function(){
@@ -527,11 +578,11 @@ function renderTasbeeh(){
         '</div>' +
         '<div class="counter-num">' + c + '</div>' +
         (t > 0 ? '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%"></div></div><div class="meta" style="justify-content:center;margin-bottom:8px"><span>' + c + ' / ' + t + ' (' + pct + '%)</span></div>' : '') +
-        '<button class="tap-btn" onclick="stepSimpleCounter(1)">+1 COUNT</button>' +
+        '<button type="button" class="tap-btn" onclick="stepSimpleCounter(1)">+1 COUNT</button>' +
         '<div class="row" style="justify-content:center;margin-top:6px">' +
           '<label style="font-size:.82rem;color:var(--muted)">Target: <input type="number" min="0" value="' + t + '" style="width:84px;padding:5px 8px" onchange="setSimpleTarget(this.value)"></label>' +
-          '<button class="sm" onclick="stepSimpleCounter(-1)">-1</button>' +
-          '<button class="gold sm" onclick="resetSimpleCounter()">Reset</button>' +
+          '<button type="button" class="sm" onclick="stepSimpleCounter(-1)">-1</button>' +
+          '<button type="button" class="gold sm" onclick="resetSimpleCounter()">Reset</button>' +
         '</div>' +
       '</div>';
     return;
@@ -554,9 +605,9 @@ function renderTasbeeh(){
         '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
         '<div class="meta" style="margin-bottom:8px"><span>Counter: <b>' + cur + '</b> / <b>' + it.target + '</b></span></div>' +
         '<div class="row">' +
-          '<button class="pri sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', 1)">+1</button>' +
-          '<button class="sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', -1)">-1</button>' +
-          '<button class="gold sm" onclick="resetAdhkarItem(\'' + p + '\', \'' + it.id + '\')">Reset</button>' +
+          '<button type="button" class="pri sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', 1)">+1</button>' +
+          '<button type="button" class="sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', -1)">-1</button>' +
+          '<button type="button" class="gold sm" onclick="resetAdhkarItem(\'' + p + '\', \'' + it.id + '\')">Reset</button>' +
         '</div>' +
       '</div>';
     }).join('');
