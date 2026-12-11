@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Qur'an &amp; Tasbeeh</title>
 <style>
+@font-face{
+  font-family:'AlMajeedQuranic';
+  src:url('fonts/AlMajeedQuranic.ttf'),url('file:///android_asset/fonts/AlMajeedQuranic.ttf');
+  font-display:swap;
+}
+@font-face{
+  font-family:'JameelNooriNastaleeq';
+  src:url('fonts/JameelNooriNastaleeq.ttf'),url('file:///android_asset/fonts/JameelNooriNastaleeq.ttf');
+  font-display:swap;
+}
 :root{
   --bg:#070d0a;--card:#0e1914;--card2:#13221b;--border:rgba(109,255,194,.18);
   --text:#e8fff4;--muted:#93b0a3;--accent:#6dffc2;--gold:#e8d19a;--ok:#54f5a8;
@@ -36,7 +46,8 @@ button.sm{padding:6px 10px;font-size:.82rem}
 .subtab.active{border-color:var(--accent);color:var(--accent);background:#153025}
 .item{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:11px;margin-bottom:8px}
 .item.done{border-color:var(--ok)}
-.ar{font-size:1.05rem;color:var(--gold);margin:4px 0}
+.ar{font-family:'AlMajeedQuranic','JameelNooriNastaleeq',serif;font-size:1.35rem;line-height:1.9;color:var(--gold);margin:4px 0;direction:rtl;text-align:right}
+.ur{font-family:'JameelNooriNastaleeq','AlMajeedQuranic',serif;font-size:1.15rem;line-height:1.85;color:var(--text);margin:4px 0;direction:rtl;text-align:right}
 .meta{font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .hist{font-size:.82rem;color:var(--muted);max-height:170px;overflow-y:auto}
 .hist div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
@@ -51,7 +62,6 @@ button.sm{padding:6px 10px;font-size:.82rem}
       <small id="day-label"></small>
     </div>
     <div style="text-align:right">
-      <div id="ap-badge" style="font-weight:800;color:var(--gold)">AP: 0</div>
       <div class="status" id="status-msg"></div>
     </div>
   </div>
@@ -255,9 +265,8 @@ const TASBEEH_ITEMS = [
   { id: 'allahumma_ajirni_minan_naar_7', period: 'both', title: 'Allahumma Ajirni minan-Naar', target: 7, arabic: 'اللَّهُمَّ أَجِرْنِي مِنَ النَّارِ', urdu: 'اے اللہ مجھے آگ (جہنم) سے پناہ عطا فرما۔' },
   { id: 'mashallah_la_hawla_ashhadu_1', period: 'morning', title: 'Ma Sha’Allah La Hawla (Ashhadu)', target: 1, arabic: 'مَا شَاءَ اللَّهُ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، أَشْهَدُ أَنَّ اللَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ جو چاہے، گناہوں سے بچنے کی طاقت اور نیک کام کرنے کی قوّت صرف اللہ تعالیٰ ہی کی جانب سے ہے، میں گواہی دیتا ہوں کہ اللہ ہر چیز پر قدرت رکھنے والا ہے۔' }
 ];
-const TASBEEH_REWARD_AP = { morning: 10, evening: 10 };
 
-const STORAGE_KEY = 'qt_standalone_v1';
+const STORAGE_KEY = 'qt_general_v2';
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -266,15 +275,13 @@ function todayKey(){
 function defaultState(){
   return {
     date: todayKey(),
-    ap: 0,
-    adh: { m: false, e: false },
     quranPos: { surah: 1, ayah: 1 },
     quranHistory: [],
     tasbeeh: { morning: {}, evening: {} },
     generalTasbeeh: [
-      { id: 'gen_subhanallah', title: 'SubhanAllah', arabic: 'سُبْحَانَ اللَّهِ', target: 33, count: 0 },
-      { id: 'gen_alhamdulillah', title: 'Alhamdulillah', arabic: 'الْحَمْدُ لِلَّهِ', target: 33, count: 0 },
-      { id: 'gen_allahuakbar', title: 'Allahu Akbar', arabic: 'اللَّهُ أَكْبَرُ', target: 34, count: 0 }
+      { id: 'gen_subhanallah', title: 'SubhanAllah', arabic: 'سُبْحَانَ اللَّهِ', urdu: '', target: 33, count: 0 },
+      { id: 'gen_alhamdulillah', title: 'Alhamdulillah', arabic: 'الْحَمْدُ لِلَّهِ', urdu: '', target: 33, count: 0 },
+      { id: 'gen_allahuakbar', title: 'Allahu Akbar', arabic: 'اللَّهُ أَكْبَرُ', urdu: '', target: 34, count: 0 }
     ]
   };
 }
@@ -295,8 +302,6 @@ function normalizeState(){
   const def = defaultState();
   if(!S || typeof S !== 'object' || Array.isArray(S)) S = def;
   if(typeof S.date !== 'string' || !S.date) S.date = todayKey();
-  S.ap = Math.max(0, Number(S.ap) || 0);
-  if(!S.adh || typeof S.adh !== 'object') S.adh = { m: false, e: false };
   if(!S.quranPos || typeof S.quranPos !== 'object') S.quranPos = { surah: 1, ayah: 1 };
   S.quranPos.surah = Math.max(1, Math.min(SURAHS.length, Math.floor(Number(S.quranPos.surah) || 1)));
   const maxA = SURAHS[S.quranPos.surah - 1][1];
@@ -311,7 +316,8 @@ function normalizeState(){
     S.generalTasbeeh = S.generalTasbeeh.filter(x => x && typeof x === 'object').map((x, idx) => ({
       id: String(x.id || ('gen_' + idx)),
       title: String(x.title || 'Dhikr').slice(0, 80),
-      arabic: String(x.arabic || '').slice(0, 120),
+      arabic: String(x.arabic || '').slice(0, 160),
+      urdu: String(x.urdu || '').slice(0, 200),
       target: Math.max(1, Math.floor(Number(x.target) || 33)),
       count: Math.max(0, Math.floor(Number(x.count) || 0))
     }));
@@ -322,7 +328,6 @@ function rolloverIfNeeded(){
   const t = todayKey();
   if(S.date !== t){
     S.date = t;
-    S.adh = { m: false, e: false };
     S.tasbeeh = { morning: {}, evening: {} };
     saveState();
     setStatus('New day rollover complete');
@@ -413,9 +418,8 @@ window.logQuranSession = function(){
     completedVerses: versesBefore(s) + (a - 1)
   });
   if(S.quranHistory.length > 100) S.quranHistory.length = 100;
-  S.ap += 5;
   saveState();
-  setStatus('Logged ' + label + ' (+5 AP)');
+  setStatus('Logged ' + label);
   render();
 };
 
@@ -458,38 +462,32 @@ window.incAdhkar = function(p, id, delta){
   const map = S.tasbeeh[p] || (S.tasbeeh[p] = {});
   const item = TASBEEH_ITEMS.find(x => x.id === id);
   if(!item) return;
-  const next = Math.max(0, (Number(map[id]) || 0) + delta);
-  map[id] = next;
-
-  const allDone = periodItems(p).every(x => (Number(map[x.id]) || 0) >= x.target);
-  const flagKey = p === 'morning' ? 'm' : 'e';
-  if(allDone && !S.adh[flagKey]){
-    S.adh[flagKey] = true;
-    const bonus = TASBEEH_REWARD_AP[p] || 10;
-    S.ap += bonus;
-    setStatus((p === 'morning' ? 'Morning' : 'Evening') + ' Adhkar complete! +' + bonus + ' AP');
-  }
+  map[id] = Math.max(0, (Number(map[id]) || 0) + delta);
   saveState();
-  render();
+  renderTasbeeh();
 };
 
 window.addGeneralTasbeeh = function(){
   const titleEl = document.getElementById('gen-title');
   const arabicEl = document.getElementById('gen-arabic');
+  const urduEl = document.getElementById('gen-urdu');
   const targetEl = document.getElementById('gen-target');
   const title = (titleEl.value || '').trim();
   const arabic = (arabicEl.value || '').trim();
+  const urdu = (urduEl.value || '').trim();
   const target = Math.max(1, Math.floor(Number(targetEl.value) || 33));
   if(!title) return setStatus('Enter a name for the Tasbeeh');
   S.generalTasbeeh.push({
     id: 'gen_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     title,
     arabic,
+    urdu,
     target,
     count: 0
   });
   titleEl.value = '';
   arabicEl.value = '';
+  urduEl.value = '';
   targetEl.value = '33';
   saveState();
   setStatus('Added "' + title + '" (Target: ' + target + ')');
@@ -539,6 +537,7 @@ function renderTasbeeh(){
           '<button class="sm" onclick="deleteGeneralTasbeeh(\'' + g.id + '\')">✕</button>' +
         '</div>' +
         (g.arabic ? '<div class="ar">' + g.arabic + '</div>' : '') +
+        (g.urdu ? '<div class="ur">' + g.urdu + '</div>' : '') +
         '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
         '<div class="meta" style="margin-bottom:8px">' +
           '<span>Count: <b>' + g.count + '</b> / <b>' + g.target + '</b> (' + pct + '%)</span>' +
@@ -558,7 +557,10 @@ function renderTasbeeh(){
         '<h2>NEW GENERAL TASBEEH &amp; TARGET</h2>' +
         '<div class="grid2" style="margin-bottom:8px">' +
           '<input id="gen-title" type="text" placeholder="Dhikr name (e.g. Astaghfirullah)">' +
-          '<input id="gen-arabic" type="text" placeholder="Arabic text (optional)">' +
+          '<input id="gen-arabic" class="ar" type="text" placeholder="عربی متن (اختیاری)">' +
+        '</div>' +
+        '<div style="margin-bottom:8px">' +
+          '<input id="gen-urdu" class="ur" type="text" style="width:100%" placeholder="اردو ترجمہ / نوٹ (اختیاری)">' +
         '</div>' +
         '<div class="row">' +
           '<label style="font-size:.82rem;color:var(--muted)">Target: <input id="gen-target" type="number" min="1" value="33" style="width:90px"></label>' +
@@ -580,6 +582,7 @@ function renderTasbeeh(){
       return '<div class="item' + (done ? ' done' : '') + '">' +
         '<div><b>' + it.title + '</b>' + (done ? ' <span style="color:var(--ok)">✓</span>' : '') + '</div>' +
         (it.arabic ? '<div class="ar">' + it.arabic + '</div>' : '') +
+        (it.urdu ? '<div class="ur">' + it.urdu + '</div>' : '') +
         '<div class="meta" style="margin-bottom:8px"><span>Count: <b>' + cur + '</b> / ' + it.target + '</span></div>' +
         '<div class="row">' +
           '<button class="pri sm" onclick="incAdhkar(\'' + p + '\', \'' + it.id + '\', 1)">+1</button>' +
@@ -591,7 +594,6 @@ function renderTasbeeh(){
 
 function render(){
   document.getElementById('day-label').textContent = 'Date: ' + S.date;
-  document.getElementById('ap-badge').textContent = 'AP: ' + S.ap;
   renderQuran();
   renderTasbeeh();
 }
