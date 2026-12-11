@@ -935,49 +935,13 @@ try{
 introTimer = setTimeout(window.dismissIntro, 86400000);
 })();
 
-window.resetCurrentQuranSurah = function(){
-  if(!confirm('Is Surah ki range progress reset karke Ayah 1 par laana hai?')) return;
-  const sel = document.getElementById('q-surah');
-  const sNum = sel ? Math.max(1, Math.min(SURAHS.length, parseInt(sel.value, 10) || 1)) : ((S.quranRange && S.quranRange.surah) || 1);
-  S.quranPos = { surah: sNum, ayah: 1 };
-  S.quranRange = { surah: sNum, from: 1, to: 1 };
+
+function refreshQuranView(){
   if(typeof ensureRangeState === 'function') ensureRangeState();
   if(typeof saveState === 'function') saveState();
-  if(typeof renderAll === 'function') renderAll();
-  if(typeof setStatus === 'function') setStatus(SURAHS[sNum - 1][0] + ' reset to Ayah 1');
-};
-
-window.restartFullKhatmah = function(){
-  if(!confirm('Kya aap poori Khatmah progress aur reading history reset karke shuru se (Al-Fatihah : 1) restart karna chahte hain?')) return;
-  S.quranPos = { surah: 1, ayah: 1 };
-  S.quranRange = { surah: 1, from: 1, to: 1 };
-  S.lastLoggedIndex = 0;
-  if(Array.isArray(S.quranHistory)) S.quranHistory = [];
-  if(typeof ensureRangeState === 'function') ensureRangeState();
-  if(typeof saveState === 'function') saveState();
-  if(typeof renderAll === 'function') renderAll();
-  if(typeof setStatus === 'function') setStatus('Khatmah restarted from Al-Fatihah Ayah 1');
-};
-
-window.undoLastQuranEntry = function(){
-  if(!Array.isArray(S.quranHistory) || S.quranHistory.length === 0){
-    if(typeof setStatus === 'function') setStatus('Undo karne ke liye koi saved entry nahi hai');
-    return;
-  }
-  const removed = S.quranHistory.pop();
-  const prevAyahs = Math.max(0, Number(S.lastLoggedIndex || 0) - Math.max(0, Number(removed && removed.ayahs || 0)));
-  S.lastLoggedIndex = prevAyahs;
-  if(typeof indexToPos === 'function'){
-    const pos = prevAyahs > 0 ? indexToPos(prevAyahs) : { surah: 1, ayah: 1 };
-    S.quranPos = pos;
-    S.quranRange = { surah: pos.surah, from: pos.ayah, to: pos.ayah };
-  }
-  if(typeof ensureRangeState === 'function') ensureRangeState();
-  if(typeof saveState === 'function') saveState();
-  if(typeof renderAll === 'function') renderAll();
-  if(typeof setStatus === 'function') setStatus('Last Quran entry undone');
-};
-
+  if(typeof renderQuran === 'function') renderQuran();
+  if(typeof render === 'function') render();
+}
 
 window.rebuildReadAyahSetFromHistory = function(){
   const set = new Set();
@@ -1011,12 +975,68 @@ window.rebuildReadAyahSetFromHistory = function(){
   return S.readAyahIndices.length;
 };
 
+window.resetCurrentQuranSurah = function(){
+  const sel = document.getElementById('q-surah');
+  const sNum = sel
+    ? Math.max(1, Math.min(SURAHS.length, parseInt(sel.value, 10) || 1))
+    : ((S.quranRange && S.quranRange.surah) || 1);
+  S.quranPos = { surah: sNum, ayah: 1 };
+  S.quranRange = { surah: sNum, from: 1, to: 1 };
+  refreshQuranView();
+  if(typeof setStatus === 'function') setStatus(SURAHS[sNum - 1][0] + ' reset to Ayah 1');
+};
+
+window.restartFullKhatmah = function(){
+  const uniqueDone = Array.isArray(S.readAyahIndices) ? S.readAyahIndices.length : 0;
+  if(uniqueDone >= QURAN_TOTAL || (Number(S.lastLoggedIndex) || 0) >= QURAN_TOTAL){
+    S.completedKhatmahs = (Number(S.completedKhatmahs) || 0) + 1;
+  }
+  S.quranPos = { surah: 1, ayah: 1 };
+  S.quranRange = { surah: 1, from: 1, to: 1 };
+  S.readAyahIndices = [];
+  S.lastLoggedIndex = 0;
+  S.quranHistory = [];
+  refreshQuranView();
+  if(typeof setStatus === 'function') setStatus('Khatmah restarted from Al-Fatihah Ayah 1');
+};
+
+window.undoLastQuranEntry = function(){
+  if(!Array.isArray(S.quranHistory) || S.quranHistory.length === 0){
+    S.quranPos = { surah: 1, ayah: 1 };
+    S.quranRange = { surah: 1, from: 1, to: 1 };
+    S.readAyahIndices = [];
+    S.lastLoggedIndex = 0;
+    refreshQuranView();
+    if(typeof setStatus === 'function') setStatus('Undo ke liye koi saved entry nahi thi; state reset to Ayah 1');
+    return;
+  }
+  const removed = S.quranHistory.pop();
+  const uniqueCount = window.rebuildReadAyahSetFromHistory();
+  if(uniqueCount > 0 && typeof indexToPos === 'function'){
+    const pos = indexToPos(uniqueCount);
+    S.quranPos = pos;
+    S.quranRange = { surah: pos.surah, from: pos.ayah, to: pos.ayah };
+  } else if(removed && removed.surah){
+    const sNum = Math.max(1, Math.min(SURAHS.length, parseInt(removed.surah, 10) || 1));
+    const fA = Math.max(1, Math.min(SURAHS[sNum - 1][1], parseInt(removed.fromAyah, 10) || 1));
+    S.quranPos = { surah: sNum, ayah: fA };
+    S.quranRange = { surah: sNum, from: fA, to: fA };
+  } else {
+    S.quranPos = { surah: 1, ayah: 1 };
+    S.quranRange = { surah: 1, from: 1, to: 1 };
+  }
+  refreshQuranView();
+  if(typeof setStatus === 'function') setStatus('Last entry undone · Unique ayahs: ' + uniqueCount + '/6236');
+};
+
 const _origSaveQuranRange = window.saveQuranRange;
 window.saveQuranRange = function(){
   const sel = document.getElementById('q-surah');
   const fromEl = document.getElementById('q-from');
   const toEl = document.getElementById('q-to');
-  const sNum = sel ? Math.max(1, Math.min(SURAHS.length, parseInt(sel.value, 10) || 1)) : ((S.quranRange && S.quranRange.surah) || 1);
+  const sNum = sel
+    ? Math.max(1, Math.min(SURAHS.length, parseInt(sel.value, 10) || 1))
+    : ((S.quranRange && S.quranRange.surah) || 1);
   const maxA = SURAHS[sNum - 1][1];
   const rawFrom = fromEl ? parseInt(fromEl.value, 10) : ((S.quranRange && S.quranRange.from) || 1);
   const rawTo = toEl ? parseInt(toEl.value, 10) : ((S.quranRange && S.quranRange.to) || rawFrom);
@@ -1049,42 +1069,13 @@ window.saveQuranRange = function(){
     : { surah: sNum, ayah: tA + 1 };
   S.quranPos = nextPos;
   S.quranRange = { surah: nextPos.surah, from: nextPos.ayah, to: nextPos.ayah };
-  if(typeof ensureRangeState === 'function') ensureRangeState();
-  if(typeof saveState === 'function') saveState();
-  if(typeof renderAll === 'function') renderAll();
+  refreshQuranView();
   if(typeof setStatus === 'function'){
     setStatus(SURAHS[sNum - 1][0] + ' (' + fA + '-' + tA + ') saved · +' + newlyAdded + ' new ayahs (Total: ' + afterCount + '/6236)');
   }
 };
 
-const _origUndoLastQuranEntry = window.undoLastQuranEntry;
-window.undoLastQuranEntry = function(){
-  if(typeof _origUndoLastQuranEntry === 'function'){
-    _origUndoLastQuranEntry();
-  }
-  window.rebuildReadAyahSetFromHistory();
-  if(typeof saveState === 'function') saveState();
-  if(typeof renderAll === 'function') renderAll();
-};
-
-const _origRestartFullKhatmah = window.restartFullKhatmah;
-window.restartFullKhatmah = function(){
-  const hadUnique = Array.isArray(S.readAyahIndices) ? S.readAyahIndices.length : 0;
-  if(hadUnique >= QURAN_TOTAL){
-    S.completedKhatmahs = (Number(S.completedKhatmahs) || 0) + 1;
-  }
-  S.readAyahIndices = [];
-  if(typeof _origRestartFullKhatmah === 'function'){
-    _origRestartFullKhatmah();
-  }
-  S.readAyahIndices = [];
-  S.lastLoggedIndex = 0;
-  if(typeof saveState === 'function') saveState();
-  if(typeof renderAll === 'function') renderAll();
-};
-
 (function(){
-  const oldInit = window.onload;
   function initUniqueTracker(){
     if(typeof S !== 'undefined'){
       if(!Array.isArray(S.readAyahIndices) || S.readAyahIndices.length === 0){
@@ -1095,7 +1086,7 @@ window.restartFullKhatmah = function(){
         }
       }
       S.lastLoggedIndex = S.readAyahIndices.length;
-      if(typeof renderAll === 'function') renderAll();
+      refreshQuranView();
     }
   }
   if(document.readyState === 'loading'){
@@ -1103,7 +1094,6 @@ window.restartFullKhatmah = function(){
   } else {
     initUniqueTracker();
   }
-  if(typeof oldInit === 'function') window.onload = oldInit;
 })();
 
 </script>
