@@ -35,7 +35,7 @@ body{margin:0;background:radial-gradient(circle at top,#11261d,var(--bg) 65%);co
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:520px){.grid2{grid-template-columns:1fr}}
 input,select,button{font:inherit;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);padding:9px 11px}
-button{cursor:pointer;font-weight:700}
+button{cursor:pointer;font-weight:700;user-select:none}
 button.pri{background:rgba(109,255,194,.16);border-color:var(--accent);color:var(--accent)}
 button.gold{background:rgba(232,209,154,.15);border-color:var(--gold);color:var(--gold)}
 button.sm{padding:6px 10px;font-size:.82rem}
@@ -52,6 +52,11 @@ button.sm{padding:6px 10px;font-size:.82rem}
 .hist{font-size:.82rem;color:var(--muted);max-height:190px;overflow-y:auto}
 .hist div{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .status{font-size:.78rem;color:var(--accent);min-height:18px}
+.counter-box{background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:18px 14px;text-align:center}
+.counter-box.done{border-color:var(--ok)}
+.counter-num{font-size:3.2rem;font-weight:800;color:var(--accent);line-height:1.1;margin:8px 0}
+.tap-btn{width:100%;min-height:110px;font-size:1.25rem;border-radius:16px;margin:12px 0;background:rgba(109,255,194,.18);border:2px solid var(--accent);color:var(--accent)}
+.tap-btn:active{transform:scale(.99)}
 </style>
 </head>
 <body>
@@ -106,7 +111,7 @@ button.sm{padding:6px 10px;font-size:.82rem}
       <div class="subtabs">
         <button class="subtab active" id="sub-morning" onclick="setMode('morning')">🌅 Morning</button>
         <button class="subtab" id="sub-evening" onclick="setMode('evening')">🌇 Evening</button>
-        <button class="subtab" id="sub-general" onclick="setMode('general')">🎯 General Tasbeeh</button>
+        <button class="subtab" id="sub-general" onclick="setMode('general')">📿 General Tasbeeh</button>
       </div>
       <div id="tasbeeh-body"></div>
     </div>
@@ -267,7 +272,7 @@ const TASBEEH_ITEMS = [
   { id: 'mashallah_la_hawla_ashhadu_1', period: 'morning', title: 'Ma Sha’Allah La Hawla (Ashhadu)', target: 1, arabic: 'مَا شَاءَ اللَّهُ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، أَشْهَدُ أَنَّ اللَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ جو چاہے، گناہوں سے بچنے کی طاقت اور نیک کام کرنے کی قوّت صرف اللہ تعالیٰ ہی کی جانب سے ہے، میں گواہی دیتا ہوں کہ اللہ ہر چیز پر قدرت رکھنے والا ہے۔' }
 ];
 
-const STORAGE_KEY = 'qt_general_v3';
+const STORAGE_KEY = 'qt_general_v4';
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -280,11 +285,7 @@ function defaultState(){
     lastLoggedIndex: 0,
     quranHistory: [],
     tasbeeh: { morning: {}, evening: {} },
-    generalTasbeeh: [
-      { id: 'gen_subhanallah', title: 'SubhanAllah', arabic: 'سُبْحَانَ اللَّهِ', urdu: '', target: 33, count: 0 },
-      { id: 'gen_alhamdulillah', title: 'Alhamdulillah', arabic: 'الْحَمْدُ لِلَّهِ', urdu: '', target: 33, count: 0 },
-      { id: 'gen_allahuakbar', title: 'Allahu Akbar', arabic: 'اللَّهُ أَكْبَرُ', urdu: '', target: 34, count: 0 }
-    ]
+    simpleCounter: { count: 0, target: 33 }
   };
 }
 
@@ -337,18 +338,9 @@ function normalizeState(){
   if(!S.tasbeeh || typeof S.tasbeeh !== 'object') S.tasbeeh = { morning: {}, evening: {} };
   if(!S.tasbeeh.morning || typeof S.tasbeeh.morning !== 'object') S.tasbeeh.morning = {};
   if(!S.tasbeeh.evening || typeof S.tasbeeh.evening !== 'object') S.tasbeeh.evening = {};
-  if(!Array.isArray(S.generalTasbeeh) || !S.generalTasbeeh.length){
-    S.generalTasbeeh = def.generalTasbeeh;
-  }else{
-    S.generalTasbeeh = S.generalTasbeeh.filter(x => x && typeof x === 'object').map((x, idx) => ({
-      id: String(x.id || ('gen_' + idx)),
-      title: String(x.title || 'Dhikr').slice(0, 80),
-      arabic: String(x.arabic || '').slice(0, 160),
-      urdu: String(x.urdu || '').slice(0, 200),
-      target: Math.max(1, Math.floor(Number(x.target) || 33)),
-      count: Math.max(0, Math.floor(Number(x.count) || 0))
-    }));
-  }
+  if(!S.simpleCounter || typeof S.simpleCounter !== 'object') S.simpleCounter = { count: 0, target: 33 };
+  S.simpleCounter.count = Math.max(0, Math.floor(Number(S.simpleCounter.count) || 0));
+  S.simpleCounter.target = Math.max(0, Math.floor(Number(S.simpleCounter.target) || 0));
 }
 
 function rolloverIfNeeded(){
@@ -498,60 +490,20 @@ window.resetAdhkarItem = function(p, id){
   renderTasbeeh();
 };
 
-window.addGeneralTasbeeh = function(){
-  const titleEl = document.getElementById('gen-title');
-  const arabicEl = document.getElementById('gen-arabic');
-  const urduEl = document.getElementById('gen-urdu');
-  const targetEl = document.getElementById('gen-target');
-  const title = (titleEl.value || '').trim();
-  const arabic = (arabicEl.value || '').trim();
-  const urdu = (urduEl.value || '').trim();
-  const target = Math.max(1, Math.floor(Number(targetEl.value) || 33));
-  if(!title) return setStatus('Enter a name for the Tasbeeh');
-  S.generalTasbeeh.push({
-    id: 'gen_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    title,
-    arabic,
-    urdu,
-    target,
-    count: 0
-  });
-  titleEl.value = '';
-  arabicEl.value = '';
-  urduEl.value = '';
-  targetEl.value = '33';
-  saveState();
-  setStatus('Added "' + title + '" (Target: ' + target + ')');
-  renderTasbeeh();
-};
-
-window.stepGeneralCount = function(id, delta){
-  const g = S.generalTasbeeh.find(x => x.id === id);
-  if(!g) return;
-  g.count = Math.max(0, (Number(g.count) || 0) + delta);
+window.stepSimpleCounter = function(delta){
+  S.simpleCounter.count = Math.max(0, (Number(S.simpleCounter.count) || 0) + delta);
   saveState();
   renderTasbeeh();
 };
 
-window.updateGeneralTarget = function(id, val){
-  const g = S.generalTasbeeh.find(x => x.id === id);
-  if(!g) return;
-  g.target = Math.max(1, Math.floor(Number(val) || 1));
+window.setSimpleTarget = function(val){
+  S.simpleCounter.target = Math.max(0, Math.floor(Number(val) || 0));
   saveState();
   renderTasbeeh();
 };
 
-window.resetGeneralCount = function(id){
-  const g = S.generalTasbeeh.find(x => x.id === id);
-  if(!g) return;
-  g.count = 0;
-  saveState();
-  renderTasbeeh();
-};
-
-window.deleteGeneralTasbeeh = function(id){
-  if(S.generalTasbeeh.length <= 1) return setStatus('Keep at least one general Tasbeeh');
-  S.generalTasbeeh = S.generalTasbeeh.filter(x => x.id !== id);
+window.resetSimpleCounter = function(){
+  S.simpleCounter.count = 0;
   saveState();
   renderTasbeeh();
 };
@@ -559,45 +511,24 @@ window.deleteGeneralTasbeeh = function(id){
 function renderTasbeeh(){
   const body = document.getElementById('tasbeeh-body');
   if(currentMode === 'general'){
-    const listHtml = S.generalTasbeeh.map(g => {
-      const pct = Math.min(100, Math.round((g.count / g.target) * 100));
-      const done = g.count >= g.target;
-      return '<div class="item' + (done ? ' done' : '') + '">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-          '<div><b>' + g.title + '</b>' + (done ? ' <span style="color:var(--ok)">✓ Target Reached</span>' : '') + '</div>' +
-          '<button class="sm" onclick="deleteGeneralTasbeeh(\'' + g.id + '\')">✕</button>' +
+    const c = Number(S.simpleCounter.count) || 0;
+    const t = Number(S.simpleCounter.target) || 0;
+    const done = t > 0 && c >= t;
+    const pct = t > 0 ? Math.min(100, Math.round((c / t) * 100)) : 0;
+    body.innerHTML =
+      '<div class="counter-box' + (done ? ' done' : '') + '">' +
+        '<div class="meta" style="justify-content:center;gap:12px">' +
+          '<span>TASBEEH COUNTER' + (done ? ' · <b style="color:var(--ok)">✓ TARGET REACHED</b>' : '') + '</span>' +
         '</div>' +
-        (g.arabic ? '<div class="ar">' + g.arabic + '</div>' : '') +
-        (g.urdu ? '<div class="ur">' + g.urdu + '</div>' : '') +
-        '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
-        '<div class="meta" style="margin-bottom:8px">' +
-          '<span>Counter: <b>' + g.count + '</b> / <b>' + g.target + '</b> (' + pct + '%)</span>' +
-          '<label>Target: <input type="number" min="1" value="' + g.target + '" style="width:76px;padding:4px 7px" onchange="updateGeneralTarget(\'' + g.id + '\', this.value)"></label>' +
-        '</div>' +
-        '<div class="row">' +
-          '<button class="pri sm" onclick="stepGeneralCount(\'' + g.id + '\', 1)">+1</button>' +
-          '<button class="pri sm" onclick="stepGeneralCount(\'' + g.id + '\', 10)">+10</button>' +
-          '<button class="sm" onclick="stepGeneralCount(\'' + g.id + '\', -1)">-1</button>' +
-          '<button class="gold sm" onclick="resetGeneralCount(\'' + g.id + '\')">Reset</button>' +
+        '<div class="counter-num">' + c + '</div>' +
+        (t > 0 ? '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%"></div></div><div class="meta" style="justify-content:center;margin-bottom:8px"><span>' + c + ' / ' + t + ' (' + pct + '%)</span></div>' : '') +
+        '<button class="tap-btn" onclick="stepSimpleCounter(1)">+1 COUNT</button>' +
+        '<div class="row" style="justify-content:center;margin-top:6px">' +
+          '<label style="font-size:.82rem;color:var(--muted)">Target: <input type="number" min="0" value="' + t + '" style="width:84px;padding:5px 8px" onchange="setSimpleTarget(this.value)"></label>' +
+          '<button class="sm" onclick="stepSimpleCounter(-1)">-1</button>' +
+          '<button class="gold sm" onclick="resetSimpleCounter()">Reset</button>' +
         '</div>' +
       '</div>';
-    }).join('');
-
-    body.innerHTML =
-      '<div class="card" style="background:var(--card2);margin-bottom:12px">' +
-        '<h2>NEW GENERAL TASBEEH &amp; TARGET</h2>' +
-        '<div class="grid2" style="margin-bottom:8px">' +
-          '<input id="gen-title" type="text" placeholder="Dhikr name (e.g. Astaghfirullah)">' +
-          '<input id="gen-arabic" class="ar" type="text" placeholder="عربی متن (اختیاری)">' +
-        '</div>' +
-        '<div style="margin-bottom:8px">' +
-          '<input id="gen-urdu" class="ur" type="text" style="width:100%" placeholder="اردو ترجمہ / نوٹ (اختیاری)">' +
-        '</div>' +
-        '<div class="row">' +
-          '<label style="font-size:.82rem;color:var(--muted)">Target: <input id="gen-target" type="number" min="1" value="33" style="width:90px"></label>' +
-          '<button class="pri sm" onclick="addGeneralTasbeeh()">+ Add Tasbeeh</button>' +
-        '</div>' +
-      '</div>' + listHtml;
     return;
   }
 
