@@ -875,7 +875,7 @@ window.exportBackup = function(){
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 86400000);
     setBackupStatus('✓ Backup file downloaded (' + filename + ').');
   }catch(e){
     setBackupStatus('Backup failed: ' + (e && e.message ? e.message : e));
@@ -929,7 +929,7 @@ try{
 }catch(e){
   setStatus('Error: ' + (e && e.message ? e.message : e));
 }
-introTimer = setTimeout(window.dismissIntro, 1800);
+introTimer = setTimeout(window.dismissIntro, 86400000);
 })();
 </script>
 </body>
