@@ -978,6 +978,134 @@ window.undoLastQuranEntry = function(){
   if(typeof setStatus === 'function') setStatus('Last Quran entry undone');
 };
 
+
+window.rebuildReadAyahSetFromHistory = function(){
+  const set = new Set();
+  const hist = Array.isArray(S.quranHistory) ? S.quranHistory : [];
+  for(const item of hist){
+    const sNum = Math.max(1, Math.min(SURAHS.length, parseInt(item && item.surah, 10) || 1));
+    const maxA = SURAHS[sNum - 1][1];
+    let fA = parseInt(item && item.fromAyah, 10);
+    let tA = parseInt(item && item.toAyah, 10);
+    if(!Number.isFinite(fA) || !Number.isFinite(tA)){
+      const m = String(item && item.range || '').match(/\((\d+)\s*-\s*(\d+)\s*done\)/i);
+      if(m){ fA = parseInt(m[1], 10); tA = parseInt(m[2], 10); }
+    }
+    if(Number.isFinite(fA) && Number.isFinite(tA)){
+      const lo = Math.max(1, Math.min(maxA, Math.min(fA, tA)));
+      const hi = Math.max(1, Math.min(maxA, Math.max(fA, tA)));
+      for(let a = lo; a <= hi; a++){
+        set.add(versesBefore(sNum) + a);
+      }
+    } else {
+      const cnt = Math.max(0, Number(item && item.ayahs) || 0);
+      const base = Math.max(0, Number(item && item.baseIndex) || 0);
+      for(let k = 1; k <= cnt; k++){
+        const idx = base + k;
+        if(idx >= 1 && idx <= QURAN_TOTAL) set.add(idx);
+      }
+    }
+  }
+  S.readAyahIndices = Array.from(set).sort((a, b) => a - b);
+  S.lastLoggedIndex = S.readAyahIndices.length;
+  return S.readAyahIndices.length;
+};
+
+const _origSaveQuranRange = window.saveQuranRange;
+window.saveQuranRange = function(){
+  const sel = document.getElementById('q-surah');
+  const fromEl = document.getElementById('q-from');
+  const toEl = document.getElementById('q-to');
+  const sNum = sel ? Math.max(1, Math.min(SURAHS.length, parseInt(sel.value, 10) || 1)) : ((S.quranRange && S.quranRange.surah) || 1);
+  const maxA = SURAHS[sNum - 1][1];
+  const rawFrom = fromEl ? parseInt(fromEl.value, 10) : ((S.quranRange && S.quranRange.from) || 1);
+  const rawTo = toEl ? parseInt(toEl.value, 10) : ((S.quranRange && S.quranRange.to) || rawFrom);
+  const fA = Math.max(1, Math.min(maxA, Number.isFinite(rawFrom) ? rawFrom : 1));
+  const tA = Math.max(fA, Math.min(maxA, Number.isFinite(rawTo) ? rawTo : fA));
+
+  const prevSet = new Set(Array.isArray(S.readAyahIndices) ? S.readAyahIndices : []);
+  const beforeCount = prevSet.size;
+  for(let a = fA; a <= tA; a++){
+    prevSet.add(versesBefore(sNum) + a);
+  }
+  const afterCount = prevSet.size;
+  const newlyAdded = Math.max(0, afterCount - beforeCount);
+
+  if(typeof _origSaveQuranRange === 'function'){
+    _origSaveQuranRange();
+  }
+
+  S.readAyahIndices = Array.from(prevSet).sort((a, b) => a - b);
+  S.lastLoggedIndex = afterCount;
+  if(Array.isArray(S.quranHistory) && S.quranHistory.length > 0){
+    const lastEntry = S.quranHistory[S.quranHistory.length - 1];
+    lastEntry.surah = sNum;
+    lastEntry.fromAyah = fA;
+    lastEntry.toAyah = tA;
+    lastEntry.ayahs = newlyAdded;
+  }
+  const nextPos = (tA >= maxA)
+    ? ((sNum < SURAHS.length) ? { surah: sNum + 1, ayah: 1 } : { surah: 1, ayah: 1 })
+    : { surah: sNum, ayah: tA + 1 };
+  S.quranPos = nextPos;
+  S.quranRange = { surah: nextPos.surah, from: nextPos.ayah, to: nextPos.ayah };
+  if(typeof ensureRangeState === 'function') ensureRangeState();
+  if(typeof saveState === 'function') saveState();
+  if(typeof renderAll === 'function') renderAll();
+  if(typeof setStatus === 'function'){
+    setStatus(SURAHS[sNum - 1][0] + ' (' + fA + '-' + tA + ') saved · +' + newlyAdded + ' new ayahs (Total: ' + afterCount + '/6236)');
+  }
+};
+
+const _origUndoLastQuranEntry = window.undoLastQuranEntry;
+window.undoLastQuranEntry = function(){
+  if(typeof _origUndoLastQuranEntry === 'function'){
+    _origUndoLastQuranEntry();
+  }
+  window.rebuildReadAyahSetFromHistory();
+  if(typeof saveState === 'function') saveState();
+  if(typeof renderAll === 'function') renderAll();
+};
+
+const _origRestartFullKhatmah = window.restartFullKhatmah;
+window.restartFullKhatmah = function(){
+  const hadUnique = Array.isArray(S.readAyahIndices) ? S.readAyahIndices.length : 0;
+  if(hadUnique >= QURAN_TOTAL){
+    S.completedKhatmahs = (Number(S.completedKhatmahs) || 0) + 1;
+  }
+  S.readAyahIndices = [];
+  if(typeof _origRestartFullKhatmah === 'function'){
+    _origRestartFullKhatmah();
+  }
+  S.readAyahIndices = [];
+  S.lastLoggedIndex = 0;
+  if(typeof saveState === 'function') saveState();
+  if(typeof renderAll === 'function') renderAll();
+};
+
+(function(){
+  const oldInit = window.onload;
+  function initUniqueTracker(){
+    if(typeof S !== 'undefined'){
+      if(!Array.isArray(S.readAyahIndices) || S.readAyahIndices.length === 0){
+        if(Array.isArray(S.quranHistory) && S.quranHistory.length > 0){
+          window.rebuildReadAyahSetFromHistory();
+        } else {
+          S.readAyahIndices = [];
+        }
+      }
+      S.lastLoggedIndex = S.readAyahIndices.length;
+      if(typeof renderAll === 'function') renderAll();
+    }
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', initUniqueTracker);
+  } else {
+    initUniqueTracker();
+  }
+  if(typeof oldInit === 'function') window.onload = oldInit;
+})();
+
 </script>
 </body>
 </html>
