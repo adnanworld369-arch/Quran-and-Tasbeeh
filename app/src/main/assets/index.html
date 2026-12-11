@@ -244,6 +244,9 @@ button.sm{padding:6px 10px;font-size:.82rem}
         <button type="button" class="pri sm" onclick="addReadAyahs(5)">+5 Ayahs</button>
         <button type="button" class="pri sm" onclick="addReadAyahs(10)">+10 Ayahs</button>
         <button type="button" class="gold sm" onclick="saveQuranRange()">✓ Save (Mark Done &amp; Next)</button>
+<button type="button" class="ghost sm" onclick="undoLastQuranEntry()">↩ Undo Last</button>
+        <button type="button" class="ghost sm" onclick="resetCurrentQuranSurah()">↺ Reset Surah</button>
+        <button type="button" class="ghost sm" onclick="restartFullKhatmah()">⟳ Restart Khatmah</button>
       </div>
       <div class="bar-wrap"><div class="bar-fill" id="q-bar" style="width:0%"></div></div>
       <div class="meta" id="q-stats"></div>
@@ -839,7 +842,7 @@ function getNativeBackupBridge(){
   if(window.QuranTasbeehAndroid && typeof window.QuranTasbeehAndroid.saveBackup === 'function'){
     return window.QuranTasbeehAndroid;
   }
-  if(window.GloriousPurposeAndroid && typeof window.GloriousPurposeAndroid.saveBackup === 'function'){
+  if(false && window.GloriousPurposeAndroid){
     return window.GloriousPurposeAndroid;
   }
   return null;
@@ -931,6 +934,50 @@ try{
 }
 introTimer = setTimeout(window.dismissIntro, 86400000);
 })();
+
+window.resetCurrentQuranSurah = function(){
+  if(!confirm('Is Surah ki range progress reset karke Ayah 1 par laana hai?')) return;
+  const sel = document.getElementById('q-surah');
+  const sNum = sel ? Math.max(1, Math.min(SURAHS.length, parseInt(sel.value, 10) || 1)) : ((S.quranRange && S.quranRange.surah) || 1);
+  S.quranPos = { surah: sNum, ayah: 1 };
+  S.quranRange = { surah: sNum, from: 1, to: 1 };
+  if(typeof ensureRangeState === 'function') ensureRangeState();
+  if(typeof saveState === 'function') saveState();
+  if(typeof renderAll === 'function') renderAll();
+  if(typeof setStatus === 'function') setStatus(SURAHS[sNum - 1][0] + ' reset to Ayah 1');
+};
+
+window.restartFullKhatmah = function(){
+  if(!confirm('Kya aap poori Khatmah progress aur reading history reset karke shuru se (Al-Fatihah : 1) restart karna chahte hain?')) return;
+  S.quranPos = { surah: 1, ayah: 1 };
+  S.quranRange = { surah: 1, from: 1, to: 1 };
+  S.lastLoggedIndex = 0;
+  if(Array.isArray(S.quranHistory)) S.quranHistory = [];
+  if(typeof ensureRangeState === 'function') ensureRangeState();
+  if(typeof saveState === 'function') saveState();
+  if(typeof renderAll === 'function') renderAll();
+  if(typeof setStatus === 'function') setStatus('Khatmah restarted from Al-Fatihah Ayah 1');
+};
+
+window.undoLastQuranEntry = function(){
+  if(!Array.isArray(S.quranHistory) || S.quranHistory.length === 0){
+    if(typeof setStatus === 'function') setStatus('Undo karne ke liye koi saved entry nahi hai');
+    return;
+  }
+  const removed = S.quranHistory.pop();
+  const prevAyahs = Math.max(0, Number(S.lastLoggedIndex || 0) - Math.max(0, Number(removed && removed.ayahs || 0)));
+  S.lastLoggedIndex = prevAyahs;
+  if(typeof indexToPos === 'function'){
+    const pos = prevAyahs > 0 ? indexToPos(prevAyahs) : { surah: 1, ayah: 1 };
+    S.quranPos = pos;
+    S.quranRange = { surah: pos.surah, from: pos.ayah, to: pos.ayah };
+  }
+  if(typeof ensureRangeState === 'function') ensureRangeState();
+  if(typeof saveState === 'function') saveState();
+  if(typeof renderAll === 'function') renderAll();
+  if(typeof setStatus === 'function') setStatus('Last Quran entry undone');
+};
+
 </script>
 </body>
 </html>
