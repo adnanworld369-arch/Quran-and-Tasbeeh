@@ -289,7 +289,7 @@ const TASBEEH_ITEMS = [
   { id: 'mashallah_la_hawla_ashhadu_1', period: 'morning', title: 'Ma Sha’Allah La Hawla (Ashhadu)', target: 1, arabic: 'مَا شَاءَ اللَّهُ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، أَشْهَدُ أَنَّ اللَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ جو چاہے، گناہوں سے بچنے کی طاقت اور نیک کام کرنے کی قوّت صرف اللہ تعالیٰ ہی کی جانب سے ہے، میں گواہی دیتا ہوں کہ اللہ ہر چیز پر قدرت رکھنے والا ہے۔' }
 ];
 
-const STORAGE_KEY = 'qt_general_v5';
+const STORAGE_KEY = 'qt_general_v6';
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -495,7 +495,7 @@ window.setMode = function(mode){
 };
 
 function periodItems(p){
-  return TASBEEH_ITEMS.filter(it => it.period === p);
+  return TASBEEH_ITEMS.filter(it => it.period === p || it.period === 'both');
 }
 
 window.incAdhkar = function(p, id, delta){
