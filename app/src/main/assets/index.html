@@ -45,6 +45,7 @@ body{margin:0;background:radial-gradient(circle at top,#11261d,var(--bg) 65%);co
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:520px){.grid2{grid-template-columns:1fr}}
 input,select,button{font:inherit;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);padding:9px 11px}
+select option{background:#0e1914;color:#e8fff4}
 button{cursor:pointer;font-weight:700;user-select:none}
 button.pri{background:rgba(109,255,194,.16);border-color:var(--accent);color:var(--accent)}
 button.gold{background:rgba(232,209,154,.15);border-color:var(--gold);color:var(--gold)}
@@ -99,16 +100,131 @@ button.sm{padding:6px 10px;font-size:.82rem}
       <div class="grid2">
         <div>
           <label for="q-surah" style="font-size:.78rem;color:var(--muted)">Surah</label><br>
-          <select id="q-surah" style="width:100%" onchange="onQuranSelectChange()"></select>
+          <select id="q-surah" style="width:100%" onchange="onQuranSelectChange()">
+<option value="1">1. Al-Fatihah (7)</option>
+<option value="2">2. Al-Baqarah (286)</option>
+<option value="3">3. Ali 'Imran (200)</option>
+<option value="4">4. An-Nisa (176)</option>
+<option value="5">5. Al-Ma'idah (120)</option>
+<option value="6">6. Al-An'am (165)</option>
+<option value="7">7. Al-A'raf (206)</option>
+<option value="8">8. Al-Anfal (75)</option>
+<option value="9">9. At-Tawbah (129)</option>
+<option value="10">10. Yunus (109)</option>
+<option value="11">11. Hud (123)</option>
+<option value="12">12. Yusuf (111)</option>
+<option value="13">13. Ar-Ra'd (43)</option>
+<option value="14">14. Ibrahim (52)</option>
+<option value="15">15. Al-Hijr (99)</option>
+<option value="16">16. An-Nahl (128)</option>
+<option value="17">17. Al-Isra (111)</option>
+<option value="18">18. Al-Kahf (110)</option>
+<option value="19">19. Maryam (98)</option>
+<option value="20">20. Ta-Ha (135)</option>
+<option value="21">21. Al-Anbiya (112)</option>
+<option value="22">22. Al-Hajj (78)</option>
+<option value="23">23. Al-Mu'minun (118)</option>
+<option value="24">24. An-Nur (64)</option>
+<option value="25">25. Al-Furqan (77)</option>
+<option value="26">26. Ash-Shu'ara (227)</option>
+<option value="27">27. An-Naml (93)</option>
+<option value="28">28. Al-Qasas (88)</option>
+<option value="29">29. Al-'Ankabut (69)</option>
+<option value="30">30. Ar-Rum (60)</option>
+<option value="31">31. Luqman (34)</option>
+<option value="32">32. As-Sajdah (30)</option>
+<option value="33">33. Al-Ahzab (73)</option>
+<option value="34">34. Saba (54)</option>
+<option value="35">35. Fatir (45)</option>
+<option value="36">36. Ya-Sin (83)</option>
+<option value="37">37. As-Saffat (182)</option>
+<option value="38">38. Sad (88)</option>
+<option value="39">39. Az-Zumar (75)</option>
+<option value="40">40. Ghafir (85)</option>
+<option value="41">41. Fussilat (54)</option>
+<option value="42">42. Ash-Shuraa (53)</option>
+<option value="43">43. Az-Zukhruf (89)</option>
+<option value="44">44. Ad-Dukhan (59)</option>
+<option value="45">45. Al-Jathiyah (37)</option>
+<option value="46">46. Al-Ahqaf (35)</option>
+<option value="47">47. Muhammad (38)</option>
+<option value="48">48. Al-Fath (29)</option>
+<option value="49">49. Al-Hujurat (18)</option>
+<option value="50">50. Qaf (45)</option>
+<option value="51">51. Adh-Dhariyat (60)</option>
+<option value="52">52. At-Tur (49)</option>
+<option value="53">53. An-Najm (62)</option>
+<option value="54">54. Al-Qamar (55)</option>
+<option value="55">55. Ar-Rahman (78)</option>
+<option value="56">56. Al-Waqi'ah (96)</option>
+<option value="57">57. Al-Hadid (29)</option>
+<option value="58">58. Al-Mujadila (22)</option>
+<option value="59">59. Al-Hashr (24)</option>
+<option value="60">60. Al-Mumtahanah (13)</option>
+<option value="61">61. As-Saff (14)</option>
+<option value="62">62. Al-Jumu'ah (11)</option>
+<option value="63">63. Al-Munafiqun (11)</option>
+<option value="64">64. At-Taghabun (18)</option>
+<option value="65">65. At-Talaq (12)</option>
+<option value="66">66. At-Tahrim (12)</option>
+<option value="67">67. Al-Mulk (30)</option>
+<option value="68">68. Al-Qalam (52)</option>
+<option value="69">69. Al-Haqqah (52)</option>
+<option value="70">70. Al-Ma'arij (44)</option>
+<option value="71">71. Nuh (28)</option>
+<option value="72">72. Al-Jinn (28)</option>
+<option value="73">73. Al-Muzzammil (20)</option>
+<option value="74">74. Al-Muddaththir (56)</option>
+<option value="75">75. Al-Qiyamah (40)</option>
+<option value="76">76. Al-Insan (31)</option>
+<option value="77">77. Al-Mursalat (50)</option>
+<option value="78">78. An-Naba (40)</option>
+<option value="79">79. An-Nazi'at (46)</option>
+<option value="80">80. 'Abasa (42)</option>
+<option value="81">81. At-Takwir (29)</option>
+<option value="82">82. Al-Infitar (19)</option>
+<option value="83">83. Al-Mutaffifin (36)</option>
+<option value="84">84. Al-Inshiqaq (25)</option>
+<option value="85">85. Al-Buruj (22)</option>
+<option value="86">86. At-Tariq (17)</option>
+<option value="87">87. Al-A'la (19)</option>
+<option value="88">88. Al-Ghashiyah (26)</option>
+<option value="89">89. Al-Fajr (30)</option>
+<option value="90">90. Al-Balad (20)</option>
+<option value="91">91. Ash-Shams (15)</option>
+<option value="92">92. Al-Layl (21)</option>
+<option value="93">93. Ad-Duhaa (11)</option>
+<option value="94">94. Ash-Sharh (8)</option>
+<option value="95">95. At-Tin (8)</option>
+<option value="96">96. Al-'Alaq (19)</option>
+<option value="97">97. Al-Qadr (5)</option>
+<option value="98">98. Al-Bayyinah (8)</option>
+<option value="99">99. Az-Zalzalah (8)</option>
+<option value="100">100. Al-'Adiyat (11)</option>
+<option value="101">101. Al-Qari'ah (11)</option>
+<option value="102">102. At-Takathur (8)</option>
+<option value="103">103. Al-'Asr (3)</option>
+<option value="104">104. Al-Humazah (9)</option>
+<option value="105">105. Al-Fil (5)</option>
+<option value="106">106. Quraysh (4)</option>
+<option value="107">107. Al-Ma'un (7)</option>
+<option value="108">108. Al-Kawthar (3)</option>
+<option value="109">109. Al-Kafirun (6)</option>
+<option value="110">110. An-Nasr (3)</option>
+<option value="111">111. Al-Masad (5)</option>
+<option value="112">112. Al-Ikhlas (4)</option>
+<option value="113">113. Al-Falaq (5)</option>
+<option value="114">114. An-Naas (6)</option>
+          </select>
         </div>
         <div class="grid2" style="gap:6px">
           <div>
             <label for="q-from" style="font-size:.78rem;color:var(--muted)">From Ayah</label><br>
-            <input id="q-from" type="number" min="1" style="width:100%" onchange="syncQuranRangeInputs('from')">
+            <input id="q-from" type="number" min="1" value="1" style="width:100%" onchange="syncQuranRangeInputs('from')">
           </div>
           <div>
             <label for="q-to" style="font-size:.78rem;color:var(--muted)">To Ayah (Done)</label><br>
-            <input id="q-to" type="number" min="1" style="width:100%" onchange="syncQuranRangeInputs('to')">
+            <input id="q-to" type="number" min="1" value="1" style="width:100%" onchange="syncQuranRangeInputs('to')">
           </div>
         </div>
       </div>
@@ -146,31 +262,7 @@ button.sm{padding:6px 10px;font-size:.82rem}
 <script>
 (function(){
 'use strict';
-const SURAHS = [
-  ["Al-Fatihah",7],["Al-Baqarah",286],["Aal-e-Imran",200],["An-Nisa",176],["Al-Maidah",120],
-  ["Al-Anam",165],["Al-Araf",206],["Al-Anfal",75],["At-Tawbah",129],["Yunus",109],
-  ["Hud",123],["Yusuf",111],["Ar-Rad",43],["Ibrahim",52],["Al-Hijr",99],
-  ["An-Nahl",128],["Al-Isra",111],["Al-Kahf",110],["Maryam",98],["Ta-Ha",135],
-  ["Al-Anbiya",112],["Al-Hajj",78],["Al-Muminun",118],["An-Nur",64],["Al-Furqan",77],
-  ["Ash-Shuara",227],["An-Naml",93],["Al-Qasas",88],["Al-Ankabut",69],["Ar-Rum",60],
-  ["Luqman",34],["As-Sajdah",30],["Al-Ahzab",73],["Saba",54],["Fatir",45],
-  ["Ya-Sin",83],["As-Saffat",182],["Sad",88],["Az-Zumar",75],["Ghafir",85],
-  ["Fussilat",54],["Ash-Shura",53],["Az-Zukhruf",89],["Ad-Dukhan",59],["Al-Jathiyah",37],
-  ["Al-Ahqaf",35],["Muhammad",38],["Al-Fath",29],["Al-Hujurat",18],["Qaf",45],
-  ["Adh-Dhariyat",60],["At-Tur",49],["An-Najm",62],["Al-Qamar",55],["Ar-Rahman",78],
-  ["Al-Waqiah",96],["Al-Hadid",29],["Al-Mujadila",22],["Al-Hashr",24],["Al-Mumtahanah",13],
-  ["As-Saff",14],["Al-Jumuah",11],["Al-Munafiqun",11],["At-Taghabun",18],["At-Talaq",12],
-  ["At-Tahrim",12],["Al-Mulk",30],["Al-Qalam",52],["Al-Haqqah",52],["Al-Maarij",44],
-  ["Nuh",28],["Al-Jinn",28],["Al-Muzzammil",20],["Al-Muddaththir",56],["Al-Qiyamah",40],
-  ["Al-Insan",31],["Al-Mursalat",50],["An-Naba",40],["An-Naziat",46],["Abasa",42],
-  ["At-Takwir",29],["Al-Infitar",19],["Al-Mutaffifin",36],["Al-Inshiqaq",25],["Al-Buruj",22],
-  ["At-Tariq",17],["Al-Ala",19],["Al-Ghashiyah",26],["Al-Fajr",30],["Al-Balad",20],
-  ["Ash-Shams",15],["Al-Lail",21],["Ad-Duha",11],["Ash-Sharh",8],["At-Tin",8],
-  ["Al-Alaq",19],["Al-Qadr",5],["Al-Bayyinah",8],["Az-Zalzalah",8],["Al-Adiyat",11],
-  ["Al-Qariah",11],["At-Takathur",8],["Al-Asr",3],["Al-Humazah",9],["Al-Fil",5],
-  ["Quraysh",4],["Al-Maun",7],["Al-Kawthar",3],["Al-Kafirun",6],["An-Nasr",3],
-  ["Al-Masad",5],["Al-Ikhlas",4],["Al-Falaq",5],["An-Nas",6]
-];
+const SURAHS = [["Al-Fatihah", 7], ["Al-Baqarah", 286], ["Ali 'Imran", 200], ["An-Nisa", 176], ["Al-Ma'idah", 120], ["Al-An'am", 165], ["Al-A'raf", 206], ["Al-Anfal", 75], ["At-Tawbah", 129], ["Yunus", 109], ["Hud", 123], ["Yusuf", 111], ["Ar-Ra'd", 43], ["Ibrahim", 52], ["Al-Hijr", 99], ["An-Nahl", 128], ["Al-Isra", 111], ["Al-Kahf", 110], ["Maryam", 98], ["Ta-Ha", 135], ["Al-Anbiya", 112], ["Al-Hajj", 78], ["Al-Mu'minun", 118], ["An-Nur", 64], ["Al-Furqan", 77], ["Ash-Shu'ara", 227], ["An-Naml", 93], ["Al-Qasas", 88], ["Al-'Ankabut", 69], ["Ar-Rum", 60], ["Luqman", 34], ["As-Sajdah", 30], ["Al-Ahzab", 73], ["Saba", 54], ["Fatir", 45], ["Ya-Sin", 83], ["As-Saffat", 182], ["Sad", 88], ["Az-Zumar", 75], ["Ghafir", 85], ["Fussilat", 54], ["Ash-Shuraa", 53], ["Az-Zukhruf", 89], ["Ad-Dukhan", 59], ["Al-Jathiyah", 37], ["Al-Ahqaf", 35], ["Muhammad", 38], ["Al-Fath", 29], ["Al-Hujurat", 18], ["Qaf", 45], ["Adh-Dhariyat", 60], ["At-Tur", 49], ["An-Najm", 62], ["Al-Qamar", 55], ["Ar-Rahman", 78], ["Al-Waqi'ah", 96], ["Al-Hadid", 29], ["Al-Mujadila", 22], ["Al-Hashr", 24], ["Al-Mumtahanah", 13], ["As-Saff", 14], ["Al-Jumu'ah", 11], ["Al-Munafiqun", 11], ["At-Taghabun", 18], ["At-Talaq", 12], ["At-Tahrim", 12], ["Al-Mulk", 30], ["Al-Qalam", 52], ["Al-Haqqah", 52], ["Al-Ma'arij", 44], ["Nuh", 28], ["Al-Jinn", 28], ["Al-Muzzammil", 20], ["Al-Muddaththir", 56], ["Al-Qiyamah", 40], ["Al-Insan", 31], ["Al-Mursalat", 50], ["An-Naba", 40], ["An-Nazi'at", 46], ["'Abasa", 42], ["At-Takwir", 29], ["Al-Infitar", 19], ["Al-Mutaffifin", 36], ["Al-Inshiqaq", 25], ["Al-Buruj", 22], ["At-Tariq", 17], ["Al-A'la", 19], ["Al-Ghashiyah", 26], ["Al-Fajr", 30], ["Al-Balad", 20], ["Ash-Shams", 15], ["Al-Layl", 21], ["Ad-Duhaa", 11], ["Ash-Sharh", 8], ["At-Tin", 8], ["Al-'Alaq", 19], ["Al-Qadr", 5], ["Al-Bayyinah", 8], ["Az-Zalzalah", 8], ["Al-'Adiyat", 11], ["Al-Qari'ah", 11], ["At-Takathur", 8], ["Al-'Asr", 3], ["Al-Humazah", 9], ["Al-Fil", 5], ["Quraysh", 4], ["Al-Ma'un", 7], ["Al-Kawthar", 3], ["Al-Kafirun", 6], ["An-Nasr", 3], ["Al-Masad", 5], ["Al-Ikhlas", 4], ["Al-Falaq", 5], ["An-Naas", 6]];
 const QURAN_TOTAL = 6236;
 const TASBEEH_ITEMS = [
 
@@ -297,7 +389,7 @@ const TASBEEH_ITEMS = [
   { id: 'mashallah_la_hawla_ashhadu_1', period: 'morning', title: 'Ma Sha’Allah La Hawla (Ashhadu)', target: 1, arabic: 'مَا شَاءَ اللَّهُ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، أَشْهَدُ أَنَّ اللَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ جو چاہے، گناہوں سے بچنے کی طاقت اور نیک کام کرنے کی قوّت صرف اللہ تعالیٰ ہی کی جانب سے ہے، میں گواہی دیتا ہوں کہ اللہ ہر چیز پر قدرت رکھنے والا ہے۔' }
 ];
 
-const STORAGE_KEY = 'qt_general_v7';
+const STORAGE_KEY = 'qt_general_v8';
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -307,6 +399,7 @@ function defaultState(){
   return {
     date: todayKey(),
     quranPos: { surah: 1, ayah: 1 },
+    quranRange: { surah: 1, from: 1, to: 1 },
     lastLoggedIndex: 0,
     quranHistory: [],
     tasbeeh: { morning: {}, evening: {} },
@@ -362,19 +455,50 @@ function indexToPos(idx){
   return { surah: 114, ayah: SURAHS[113][1] };
 }
 
-function initQuranSelect(){
-  const sel = document.getElementById('q-surah');
-  if(!sel) return;
-  if(sel.options.length !== SURAHS.length){
-    sel.innerHTML = '';
-    SURAHS.forEach((s, idx) => {
-      const opt = document.createElement('option');
-      opt.value = String(idx + 1);
-      opt.textContent = (idx + 1) + '. ' + s[0] + ' (' + s[1] + ')';
-      sel.appendChild(opt);
-    });
+function normalizeState(){
+  const def = defaultState();
+  if(!S || typeof S !== 'object' || Array.isArray(S)) S = def;
+  if(typeof S.date !== 'string' || !S.date) S.date = todayKey();
+  if(!S.quranPos || typeof S.quranPos !== 'object') S.quranPos = { surah: 1, ayah: 1 };
+  S.quranPos = clampPos(S.quranPos.surah, S.quranPos.ayah);
+  S.lastLoggedIndex = Math.max(0, Math.min(QURAN_TOTAL, Math.floor(Number(S.lastLoggedIndex) || 0)));
+  if(!Array.isArray(S.quranHistory)) S.quranHistory = [];
+  if(!S.tasbeeh || typeof S.tasbeeh !== 'object') S.tasbeeh = { morning: {}, evening: {} };
+  if(!S.tasbeeh.morning || typeof S.tasbeeh.morning !== 'object') S.tasbeeh.morning = {};
+  if(!S.tasbeeh.evening || typeof S.tasbeeh.evening !== 'object') S.tasbeeh.evening = {};
+  if(!S.simpleCounter || typeof S.simpleCounter !== 'object') S.simpleCounter = { count: 0, target: 33 };
+  S.simpleCounter.count = Math.max(0, Math.floor(Number(S.simpleCounter.count) || 0));
+  S.simpleCounter.target = Math.max(0, Math.floor(Number(S.simpleCounter.target) || 0));
+  ensureRangeState();
+}
+
+function rolloverIfNeeded(){
+  const t = todayKey();
+  if(S.date !== t){
+    S.date = t;
+    S.tasbeeh = { morning: {}, evening: {} };
+    saveState();
+    setStatus('New day rollover complete');
   }
 }
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) S = JSON.parse(raw);
+  }catch(e){ S = defaultState(); }
+  normalizeState();
+  rolloverIfNeeded();
+}
+
+window.switchMainTab = function(tab){
+  const isQ = tab === 'quran';
+  document.getElementById('tab-quran').classList.toggle('active', isQ);
+  document.getElementById('tab-tasbeeh').classList.toggle('active', !isQ);
+  document.getElementById('panel-quran').classList.toggle('active', isQ);
+  document.getElementById('panel-tasbeeh').classList.toggle('active', !isQ);
+  render();
+};
 
 function ensureRangeState(){
   const nextPos = clampPos(S.quranPos.surah, S.quranPos.ayah);
@@ -398,9 +522,8 @@ window.onQuranSelectChange = function(){
   const sel = document.getElementById('q-surah');
   if(!sel) return;
   const sIdx = Math.max(0, Math.min(SURAHS.length - 1, (parseInt(sel.value, 10) || 1) - 1));
-  const maxA = SURAHS[sIdx][1];
   S.quranPos = { surah: sIdx + 1, ayah: 1 };
-  S.quranRange = { surah: sIdx + 1, from: 1, to: Math.min(maxA, 1) };
+  S.quranRange = { surah: sIdx + 1, from: 1, to: 1 };
   saveState();
   renderQuran();
 };
@@ -432,10 +555,10 @@ window.addReadAyahs = function(n){
   const maxA = SURAHS[sIdx][1];
   const fromA = S.quranRange.from;
   const currentTo = Math.max(fromA, S.quranRange.to);
-  const baseTo = (currentTo === fromA && (Number(S.lastLoggedIndex) || 0) >= posToIndex(S.quranRange.surah, fromA))
+  const nextTo = (currentTo === fromA && (Number(S.lastLoggedIndex) || 0) >= posToIndex(S.quranRange.surah, fromA))
     ? Math.min(maxA, fromA + n - 1)
     : Math.min(maxA, currentTo + n);
-  S.quranRange = { surah: S.quranRange.surah, from: fromA, to: baseTo };
+  S.quranRange = { surah: S.quranRange.surah, from: fromA, to: nextTo };
   saveState();
   renderQuran();
 };
@@ -453,17 +576,15 @@ window.saveQuranRange = function(){
   const toA = Math.max(fromA, Math.min(maxA, parseInt(tEl.value, 10) || fromA));
   const doneCount = toA - fromA + 1;
 
-  const fromIdx = posToIndex(sNum, fromA);
   const toIdx = posToIndex(sNum, toA);
   const nextIdx = Math.min(QURAN_TOTAL, toIdx + 1);
   const nextPos = indexToPos(nextIdx);
-  const nextMaxA = SURAHS[nextPos.surah - 1][1];
 
   S.quranPos = nextPos;
   S.quranRange = {
     surah: nextPos.surah,
     from: nextPos.ayah,
-    to: Math.min(nextMaxA, nextPos.ayah)
+    to: nextPos.ayah
   };
   S.lastLoggedIndex = Math.max(Number(S.lastLoggedIndex) || 0, toIdx);
 
@@ -471,8 +592,7 @@ window.saveQuranRange = function(){
   S.quranHistory.unshift({
     date: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
     range: label,
-    deltaText: '+' + doneCount,
-    totalRead: Math.max(Number(S.lastLoggedIndex) || 0, fromIdx + doneCount - 1)
+    deltaText: '+' + doneCount
   });
   if(S.quranHistory.length > 100) S.quranHistory.length = 100;
 
@@ -489,9 +609,7 @@ window.clearQuranHistory = function(){
 };
 
 function renderQuran(){
-  initQuranSelect();
   ensureRangeState();
-
   const r = S.quranRange;
   const maxA = SURAHS[r.surah - 1][1];
   const sel = document.getElementById('q-surah');
@@ -628,8 +746,12 @@ function render(){
   renderTasbeeh();
 }
 
-loadState();
-render();
+try{
+  loadState();
+  render();
+}catch(e){
+  setStatus('Error: ' + (e && e.message ? e.message : e));
+}
 introTimer = setTimeout(window.dismissIntro, 1800);
 })();
 </script>
