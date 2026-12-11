@@ -21,6 +21,16 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(circle at top,#11261d,var(--bg) 65%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding:14px}
+#qt-intro{
+  position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;text-align:center;background:radial-gradient(circle at top,#143024,#060c09 72%);
+  transition:opacity .45s ease,visibility .45s ease;
+}
+#qt-intro.hide{opacity:0;visibility:hidden;pointer-events:none}
+.intro-ar{font-family:'AlMajeedQuranic','JameelNooriNastaleeq',serif;font-size:2.1rem;line-height:1.8;color:var(--gold);margin-bottom:8px}
+.intro-title{font-size:1.55rem;font-weight:800;letter-spacing:.06em;color:var(--text)}
+.intro-sub{margin-top:6px;font-size:.9rem;color:var(--muted)}
+.intro-skip{margin-top:22px;padding:7px 14px;font-size:.8rem;border-radius:999px;background:rgba(109,255,194,.1);border:1px solid var(--border);color:var(--accent)}
 .wrap{max-width:720px;margin:0 auto}
 .hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:var(--card);margin-bottom:12px}
 .hdr h1{margin:0;font-size:1.15rem;letter-spacing:.04em}
@@ -60,6 +70,13 @@ button.sm{padding:6px 10px;font-size:.82rem}
 </style>
 </head>
 <body>
+<div id="qt-intro" onclick="dismissIntro()">
+  <div class="intro-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+  <div class="intro-title">QUR'AN &amp; TASBEEH</div>
+  <div class="intro-sub">Qur'an Reading Tracker &amp; Daily Tasbeeh</div>
+  <button type="button" class="intro-skip" onclick="event.stopPropagation();dismissIntro()">Continue</button>
+</div>
+
 <div class="wrap">
   <div class="hdr">
     <div>
@@ -272,7 +289,7 @@ const TASBEEH_ITEMS = [
   { id: 'mashallah_la_hawla_ashhadu_1', period: 'morning', title: 'Ma Sha’Allah La Hawla (Ashhadu)', target: 1, arabic: 'مَا شَاءَ اللَّهُ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، أَشْهَدُ أَنَّ اللَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ جو چاہے، گناہوں سے بچنے کی طاقت اور نیک کام کرنے کی قوّت صرف اللہ تعالیٰ ہی کی جانب سے ہے، میں گواہی دیتا ہوں کہ اللہ ہر چیز پر قدرت رکھنے والا ہے۔' }
 ];
 
-const STORAGE_KEY = 'qt_general_v4';
+const STORAGE_KEY = 'qt_general_v5';
 function todayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -291,6 +308,13 @@ function defaultState(){
 
 let S = defaultState();
 let currentMode = 'morning';
+let introTimer = null;
+
+window.dismissIntro = function(){
+  if(introTimer){ clearTimeout(introTimer); introTimer = null; }
+  const el = document.getElementById('qt-intro');
+  if(el) el.classList.add('hide');
+};
 
 function saveState(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){}
@@ -565,6 +589,7 @@ function render(){
 
 loadState();
 render();
+introTimer = setTimeout(window.dismissIntro, 1800);
 })();
 </script>
 </body>
