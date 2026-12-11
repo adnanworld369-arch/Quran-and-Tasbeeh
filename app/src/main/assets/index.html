@@ -683,7 +683,7 @@ function renderQuran(){
   document.getElementById('q-insights').innerHTML =
     '<div>Completion: <b>' + pct + '%</b> done · <b>' + (100 - Number(pct)).toFixed(1) + '%</b> left</div>' +
     '<div>At <b>' + targetPace + ' ayahs/day</b>: Remaining in <b>' + formatDaysSpan(daysAtTarget) + '</b> (Est. finish: <b>' + finishStr + '</b>)</div>' +
-    '<div>Whole Qur'an (6,236 ayahs) at <b>' + targetPace + ' ayahs/day</b>: <b>' + formatDaysSpan(fullQuranDaysAtTarget) + '</b></div>' +
+    '<div>Whole Qur\'an (6,236 ayahs) at <b>' + targetPace + ' ayahs/day</b>: <b>' + formatDaysSpan(fullQuranDaysAtTarget) + '</b></div>' +
     avgLine;
 
   const hEl = document.getElementById('q-history');
