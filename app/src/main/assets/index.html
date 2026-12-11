@@ -1096,6 +1096,193 @@ window.saveQuranRange = function(){
   }
 })();
 
+
+
+
+
+
 </script>
+<!-- QT_FIX_START -->
+<script>
+(function(){
+  var A=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+  var N=["Al-Fatihah","Al-Baqarah","Ali 'Imran","An-Nisa","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Tawbah","Yunus","Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra'","Al-Kahf","Maryam","Ta-Ha","Al-Anbiya'","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Ash-Shu'ara'","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum","Luqman","As-Sajdah","Al-Ahzab","Saba'","Fatir","Ya-Sin","As-Saffat","Sad","Az-Zumar","Ghafir","Fussilat","Ash-Shura","Az-Zukhruf","Ad-Dukhan","Al-Jathiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf","Adh-Dhariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadilah","Al-Hashr","Al-Mumtahanah","As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Taghabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij","Nuh","Al-Jinn","Al-Muzzammil","Al-Muddaththir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba'","An-Nazi'at","'Abasa","At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Inshiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Ghashiyah","Al-Fajr","Al-Balad","Ash-Shams","Al-Layl","Ad-Duha","Ash-Sharh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat","Al-Qari'ah","At-Takathur","Al-'Asr","Al-Humazah","Al-Fil","Quraysh","Al-Ma'un","Al-Kawthar","Al-Kafirun","An-Nasr","Al-Masad","Al-Ikhlas","Al-Falaq","An-Nas"];
+  var K="qt_v16", st;
+  try{st=JSON.parse(localStorage.getItem(K)||"null")}catch(e){st=null}
+  if(!st||typeof st!=="object")st={s:1,f:1,t:1,done:[],hist:[],pace:20};
+  st.done=Array.isArray(st.done)?st.done:[];
+  st.hist=Array.isArray(st.hist)?st.hist:[];
+  st.pace=Math.max(1,Math.min(6236,parseInt(st.pace,10)||20));
+
+  function clampInt(val,min,max,fb){
+    var n=parseInt(val,10);
+    if(isNaN(n))n=fb;
+    return Math.max(min,Math.min(max,n));
+  }
+  function before(n){
+    var c=0;
+    for(var i=0;i<n-1;i++)c+=(A[i]||0);
+    return c;
+  }
+  function rebuildDone(){
+    var set=new Set();
+    for(var i=st.hist.length-1;i>=0;i--){
+      var h=st.hist[i];
+      var sn=clampInt(h.s,1,114,1), mx=A[sn-1]||7;
+      var lo=clampInt(h.f,1,mx,1), hi=clampInt(h.t,lo,mx,lo);
+      for(var a=lo;a<=hi;a++)set.add(before(sn)+a);
+    }
+    st.done=Array.from(set).sort(function(x,y){return x-y});
+  }
+  function fmtDate(days){
+    var d=new Date(Date.now()+days*86400000);
+    var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return d.getDate()+" "+m[d.getMonth()]+" "+d.getFullYear();
+  }
+  function renderForecast(cnt,tot,left,pace){
+    var donePct=((cnt/tot)*100).toFixed(1);
+    var leftPct=Math.max(0,100-Number(donePct)).toFixed(1);
+    var remDays=Math.ceil(left/pace), remMonths=(remDays/30).toFixed(1);
+    var fullDays=Math.ceil(tot/pace), fullMonths=(fullDays/30).toFixed(1);
+    var est=fmtDate(remDays);
+    var html="<b>Completion:</b> "+donePct+"% done · "+leftPct+"% left<br>"+
+      "At "+pace+" ayahs/day: Remaining in ~"+remDays+" days (~"+remMonths+" months) (Est. finish: "+est+")<br>"+
+      "Whole Qur'an ("+tot+" ayahs) at "+pace+" ayahs/day: ~"+fullDays+" days (~"+fullMonths+" months)";
+    var nodes=document.querySelectorAll("div,p,section,span");
+    for(var j=0;j<nodes.length;j++){
+      var el=nodes[j];
+      var tc=(el.textContent||"");
+      if(/Completion:/i.test(tc) && !/Next Start:/i.test(tc) && el.children.length<=6){
+        el.innerHTML=html;return;
+      }
+    }
+  }
+  function paint(){
+    var cnt=st.done.length, tot=6236, left=Math.max(0,tot-cnt), pct=((cnt/tot)*100).toFixed(1);
+    var sn=clampInt(st.s,1,114,1), mx=A[sn-1]||7;
+    var fa=clampInt(st.f,1,mx,1), ta=clampInt(st.t,fa,mx,fa);
+    var pEl=document.getElementById("q-pace");
+    var pace=clampInt(pEl&&pEl.value,1,6236,st.pace||20);
+    st.s=sn;st.f=fa;st.t=ta;st.pace=pace;
+
+    var sel=document.getElementById("q-surah"), fEl=document.getElementById("q-from"), tEl=document.getElementById("q-to");
+    if(sel)sel.value=String(sn);
+    if(fEl){fEl.max=String(mx);fEl.value=String(fa)}
+    if(tEl){tEl.max=String(mx);tEl.value=String(ta)}
+    if(pEl && String(pEl.value)!==String(pace))pEl.value=String(pace);
+
+    var bar=document.getElementById("q-bar");
+    if(bar)bar.style.width=Math.min(100,Number(pct))+"%";
+
+    var stats=document.getElementById("q-stats");
+    if(stats)stats.innerHTML="<span>Next Start: <b>"+N[sn-1]+" : "+fa+"</b> (of "+mx+")</span><span>Progress: <b>"+pct+"%</b> ("+cnt+" / "+tot+")</span><span>Remaining: <b>"+left+"</b></span>";
+
+    renderForecast(cnt,tot,left,pace);
+
+    var hEl=document.getElementById("q-history");
+    if(hEl)hEl.innerHTML=st.hist.length?st.hist.slice(0,50).map(function(x){return "<div><b>"+x.lbl+"</b> — +"+x.add+" ayahs · "+x.dt+"</div>"}).join(""):"<div>No reading entries yet.</div>";
+
+    try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}
+  }
+  function addQuick(step){
+    var sel=document.getElementById("q-surah"), fEl=document.getElementById("q-from"), tEl=document.getElementById("q-to");
+    var sn=clampInt(sel&&sel.value,1,114,st.s||1), mx=A[sn-1]||7;
+    var fa=clampInt(fEl&&fEl.value,1,mx,st.f||1);
+    var ta=Math.min(mx,fa+step-1);
+    st.s=sn;st.f=fa;st.t=ta;
+    paint();
+  }
+  function saveRange(){
+    var sel=document.getElementById("q-surah"), fEl=document.getElementById("q-from"), tEl=document.getElementById("q-to");
+    var sn=clampInt(sel&&sel.value,1,114,st.s||1), mx=A[sn-1]||7;
+    var fa=clampInt(fEl&&fEl.value,1,mx,1), ta=clampInt(tEl&&tEl.value,fa,mx,fa);
+    var prev=new Set(st.done), bCnt=prev.size;
+    for(var a=fa;a<=ta;a++)prev.add(before(sn)+a);
+    var aCnt=prev.size, add=Math.max(0,aCnt-bCnt);
+    st.done=Array.from(prev).sort(function(x,y){return x-y});
+    var ns=(ta>=mx)?((sn<114)?sn+1:1):sn;
+    var na=(ta>=mx)?1:(ta+1);
+    st.s=ns;st.f=na;st.t=na;
+    st.hist.unshift({s:sn,f:fa,t:ta,lbl:N[sn-1]+" ("+fa+"-"+ta+" done)",add:add,dt:new Date().toLocaleTimeString()});
+    paint();
+  }
+  function undoLast(){
+    if(!st.hist.length){st={s:1,f:1,t:1,done:[],hist:[],pace:st.pace||20};paint();return;}
+    var rem=st.hist.shift();
+    rebuildDone();
+    if(rem){
+      var sn=clampInt(rem.s,1,114,1), mx=A[sn-1]||7, fa=clampInt(rem.f,1,mx,1);
+      st.s=sn;st.f=fa;st.t=fa;
+    }else{
+      st.s=1;st.f=1;st.t=1;
+    }
+    paint();
+  }
+  function resetSurah(){
+    var sel=document.getElementById("q-surah");
+    var sn=clampInt(sel&&sel.value,1,114,st.s||1);
+    var lo=before(sn)+1, hi=before(sn)+(A[sn-1]||7);
+    st.done=st.done.filter(function(x){return x<lo || x>hi;});
+    st.hist=st.hist.filter(function(h){return clampInt(h.s,1,114,1)!==sn;});
+    st.s=sn;st.f=1;st.t=1;
+    var fEl=document.getElementById("q-from"), tEl=document.getElementById("q-to");
+    if(fEl)fEl.value="1";
+    if(tEl)tEl.value="1";
+    paint();
+  }
+  function restartKhatmah(){
+    st={s:1,f:1,t:1,done:[],hist:[],pace:st.pace||20};
+    paint();
+  }
+  function clearHist(){
+    st.hist=[];
+    paint();
+  }
+
+  window.addReadAyahs=addQuick;
+  window.saveQuranRange=saveRange;
+  window.undoLastQuranEntry=undoLast;
+  window.resetCurrentQuranSurah=resetSurah;
+  window.restartFullKhatmah=restartKhatmah;
+  window.clearQuranHistory=clearHist;
+  window.setDailyPace=function(v){
+    st.pace=clampInt(v,1,6236,20);
+    paint();
+  };
+  window.onQuranSelectChange=function(){
+    var sel=document.getElementById("q-surah");
+    st.s=clampInt(sel&&sel.value,1,114,1);
+    st.f=1;st.t=1;
+    paint();
+  };
+  window.syncQuranRangeInputs=function(which){
+    var fEl=document.getElementById("q-from"), tEl=document.getElementById("q-to"), mx=A[st.s-1]||7;
+    var fa=clampInt(fEl&&fEl.value,1,mx,1);
+    var ta=clampInt(tEl&&tEl.value,1,mx,fa);
+    if(which==="from" && ta<fa)ta=fa;
+    if(which==="to" && ta<fa)fa=ta;
+    st.f=fa;st.t=ta;
+    paint();
+  };
+
+  document.addEventListener("click",function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest("button"):null;
+    if(!b)return;
+    var t=(b.textContent||"").toLowerCase();
+    if(t.indexOf("+1 ayah")!==-1){ev.preventDefault();ev.stopPropagation();addQuick(1)}
+    else if(t.indexOf("+5 ayahs")!==-1){ev.preventDefault();ev.stopPropagation();addQuick(5)}
+    else if(t.indexOf("+10 ayahs")!==-1){ev.preventDefault();ev.stopPropagation();addQuick(10)}
+    else if(t.indexOf("save")!==-1){ev.preventDefault();ev.stopPropagation();saveRange()}
+    else if(t.indexOf("undo")!==-1){ev.preventDefault();ev.stopPropagation();undoLast()}
+    else if(t.indexOf("reset surah")!==-1){ev.preventDefault();ev.stopPropagation();resetSurah()}
+    else if(t.indexOf("restart")!==-1){ev.preventDefault();ev.stopPropagation();restartKhatmah()}
+    else if(t.trim()==="clear"){ev.preventDefault();ev.stopPropagation();clearHist()}
+  },true);
+
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",paint);
+  else paint();
+})();
+</script>
+<!-- QT_FIX_END -->
 </body>
 </html>

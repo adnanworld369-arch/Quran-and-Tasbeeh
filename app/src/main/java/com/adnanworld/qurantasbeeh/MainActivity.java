@@ -39,7 +39,54 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new AndroidBridge(), "QuranTasbeehAndroid");
         webView.addJavascriptInterface(new AndroidBridge(), "GloriousPurposeAndroid");
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleExternalUrl(url);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                if (request != null && request.getUrl() != null) {
+                    return handleExternalUrl(request.getUrl().toString());
+                }
+                return false;
+            }
+
+            private boolean handleExternalUrl(String url) {
+                if (url == null || url.trim().isEmpty()) return false;
+                String lower = url.trim().toLowerCase();
+                if (lower.startsWith("tg:") || lower.contains("t.me/") || lower.contains("telegram.me/")) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                        return true;
+                    } catch (Exception e) {
+                        try {
+                            Intent fallback = new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/bait_ul_hikmah"));
+                            fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(fallback);
+                            return true;
+                        } catch (Exception ignored) {
+                            Toast.makeText(MainActivity.this, "Telegram link: https://t.me/bait_ul_hikmah", Toast.LENGTH_LONG).show();
+                            return true;
+                        }
+                    }
+                }
+                if (!lower.startsWith("http://") && !lower.startsWith("https://") && !lower.startsWith("file://") && !lower.startsWith("javascript:")) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                        return true;
+                    } catch (Exception ignored) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
